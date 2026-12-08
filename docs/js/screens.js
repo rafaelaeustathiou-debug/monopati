@@ -32,7 +32,13 @@ function weatherBadge(weather, loading) {
     </span>`;
 }
 
-function featuredCard(d, weather, loading, reason) {
+function recommendationBadge(isExactMatch) {
+    return `<span class="${cls("recommendation-match", isExactMatch ? "exact" : "alternative")}">
+      ${isExactMatch ? "Ταιριάζει στις επιλογές σου" : "Κοντινή εναλλακτική με βάση τις επιλογές σου"}
+    </span>`;
+}
+
+function featuredCard(d, weather, loading, reason, exactMatch, nearbyLabel) {
   return `<article class="destination-card featured clickable" role="button" tabindex="0"
       data-action="openDestination" data-id="${esc(d.id)}" aria-label="${esc(d.name)}">
       <div class="destination-photo">
@@ -50,18 +56,22 @@ function featuredCard(d, weather, loading, reason) {
           <span>${icon("sliders")}${esc(d.difficulty)}</span>
           <span>${icon("clock")}${d.hours} ώρες</span>
         </div>
+        ${nearbyLabel ? `<span class="nearby-distance">${esc(nearbyLabel)}</span>` : ""}
+        ${exactMatch == null ? "" : recommendationBadge(exactMatch)}
         <div class="reason">${icon("compass")}${esc(reason)}</div>
       </div>
     </article>`;
 }
 
-function compactCard(d, weather, note, showFavorite) {
+function compactCard(d, weather, note, showFavorite, exactMatch, nearbyLabel) {
   return `<article class="destination-card compact clickable" role="button" tabindex="0"
       data-action="openDestination" data-id="${esc(d.id)}" aria-label="${esc(d.name)}">
       <img class="compact-photo" src="${esc(assetUrl(d.image))}" alt="${esc(d.name)}" loading="lazy">
       <div>
         <h3>${esc(d.name)}</h3>
         <p>${esc(d.area.split(",")[0])} · ${esc(d.difficulty)} · ${d.hours} ώρες</p>
+        ${exactMatch == null ? "" : recommendationBadge(exactMatch)}
+        ${nearbyLabel ? `<span class="nearby-distance">${esc(nearbyLabel)}</span>` : ""}
         ${note ? `<b>${esc(note)}</b>` : ""}
         ${
           weather
@@ -73,6 +83,55 @@ function compactCard(d, weather, note, showFavorite) {
       </div>
       ${showFavorite ? favoriteButton(d.id, "favorite inline") : ""}
     </article>`;
+}
+
+function locationControl() {
+  var statusMessage = {
+    denied:
+      S.language === "en"
+        ? "Location permission was denied. Allow it in your browser settings or search for a place."
+        : "Δεν δόθηκε άδεια τοποθεσίας. Επίτρεψέ την από τις ρυθμίσεις του browser ή αναζήτησε έναν τόπο.",
+    timeout:
+      S.language === "en"
+        ? "Location lookup timed out. Try again or search for a place."
+        : "Ο εντοπισμός άργησε. Δοκίμασε ξανά ή αναζήτησε έναν τόπο.",
+    unavailable:
+      S.language === "en"
+        ? "Your location is unavailable. Try again or search for a place."
+        : "Η τοποθεσία δεν είναι διαθέσιμη. Δοκίμασε ξανά ή αναζήτησε έναν τόπο.",
+    unsupported:
+      S.language === "en"
+        ? "This browser does not support location. Search for a place instead."
+        : "Ο browser δεν υποστηρίζει εντοπισμό τοποθεσίας. Αναζήτησε έναν τόπο."
+  }[S.locationStatus];
+
+  return `<div class="location-search-action">
+      <button class="location-button" data-action="useMyLocation"
+        ${S.locationStatus === "locating" ? "disabled" : ""}>
+        ${svgIcon("pin", 18)}
+        ${
+          S.locationStatus === "locating"
+            ? S.language === "en"
+              ? "Finding your location…"
+              : "Εντοπισμός τοποθεσίας…"
+            : S.locationStatus === "ready"
+              ? S.language === "en"
+                ? "Using my location · tap to clear"
+                : "Χρήση τοποθεσίας · πάτησε για κατάργηση"
+              : S.language === "en"
+                ? "Use my location"
+                : "Χρήση της τοποθεσίας μου"
+        }
+      </button>
+      <span class="location-status" role="status" aria-live="polite">${statusMessage || ""}</span>
+      <small class="location-privacy">
+        ${
+          S.language === "en"
+            ? "Used only to sort nearby places; not saved."
+            : "Χρησιμοποιείται μόνο για κοντινές προτάσεις και δεν αποθηκεύεται."
+        }
+      </small>
+    </div>`;
 }
 
 function avatarsHtml(people, max) {
@@ -219,8 +278,8 @@ function welcomeScreen() {
         <div class="welcome-actions">
           <button class="button button-light" data-action="goSignup">Δημιουργία λογαριασμού</button>
           <button class="button button-outline" data-action="goLogin">Σύνδεση</button>
-          <button class="text-button light-text" data-action="continueAsGuest">
-            Συνέχεια ως επισκέπτης
+          <button class="button button-outline guest-button" data-action="continueAsGuest">
+            Συνέχεια χωρίς λογαριασμό
           </button>
         </div>
       </div>
@@ -239,11 +298,12 @@ function fieldHtml(opts) {
         <input type="${opts.type || "text"}" name="${opts.name}" data-field="${opts.name}"
           placeholder="${esc(opts.placeholder)}" value="${esc(opts.value || "")}"
           ${opts.autoComplete ? `autocomplete="${opts.autoComplete}"` : ""}
+          ${opts.required ? "required" : ""}
           aria-invalid="${!!error}">
       </div>
       ${
         error
-          ? `<small class="error">${esc(error)}</small>`
+          ? `<small class="error" role="alert">${esc(error)}</small>`
           : opts.hint
             ? `<small>${esc(opts.hint)}</small>`
             : ""
@@ -280,6 +340,7 @@ function signupScreen() {
               placeholder: "maria@email.com",
               icon: "mail",
               type: "email",
+              required: true,
               hint: "Για επιβεβαίωση και ειδοποιήσεις εκδρομών.",
               value: d.email,
               autoComplete: "email",
@@ -497,6 +558,14 @@ function onboardingScreen(edit) {
       return `<i class="${i <= draft.step ? "done" : ""}"></i>`;
     })
     .join("");
+  var progressLabel =
+    S.language === "en"
+      ? "Question " + (draft.step + 1) + " of " + steps.length
+      : "Ερώτηση " + (draft.step + 1) + " από " + steps.length;
+  var progressCount =
+    S.language === "en"
+      ? draft.step + 1 + " of " + steps.length
+      : draft.step + 1 + " από " + steps.length;
 
   return `<main class="paper-page onboarding-page">
       <div class="preferences-layout">
@@ -506,10 +575,10 @@ function onboardingScreen(edit) {
               ? backButton("onboardingBack")
               : '<span class="back-placeholder"></span>'
           }
-          <div class="progress" aria-label="Ερώτηση ${draft.step + 1} από ${steps.length}">
+          <div class="progress" aria-label="${progressLabel}">
             ${dots}
           </div>
-          <span>${draft.step + 1} από ${steps.length}</span>
+          <span>${progressCount}</span>
         </div>
 
         <header class="preferences-heading">
@@ -599,20 +668,31 @@ function homeScreen() {
   var date = S.ui.homeDate;
   var activity = S.ui.homeActivity;
   var saturday = nextSaturday();
+  var hasPreferences =
+    prefs.trails.length > 0 || !!prefs.difficulty || !!prefs.duration || !!prefs.company;
 
   var ranked = DESTINATIONS.filter(function (d) {
     return activity === "Όλα" || d.activity === activity;
   })
     .map(function (d) {
+      var openGroupTrips = openTripsFor(d.id, S.trips).length;
       var weather = weatherOf(d.id, date);
-      var r = recommend(d, prefs, weather, openTripsFor(d.id, S.trips).length);
-      return { d: d, weather: weather, score: r.score, reason: r.reason };
+      var r = recommend(d, prefs, weather, openGroupTrips);
+      return {
+        d: d,
+        weather: weather,
+        score: r.score,
+        reason: r.reason,
+        exactMatch: hasPreferences ? matchesPreferences(d, prefs, openGroupTrips) : null,
+        distance: S.location ? distanceKm(S.location.lat, S.location.lon, d.lat, d.lon) : null
+      };
     })
     .sort(function (a, b) {
-      return b.score - a.score;
+      if (S.location) return a.distance - b.distance || b.score - a.score;
+      return Number(b.exactMatch) - Number(a.exactMatch) || b.score - a.score;
     });
 
-  var list = S.ui.homeShowAll ? ranked : ranked.slice(0, 4);
+  var list = S.ui.homeShowAll ? ranked : ranked.slice(0, 5);
   var first = list[0];
   var rest = list.slice(1);
 
@@ -626,7 +706,7 @@ function homeScreen() {
     .slice(0, 6);
 
   var notifications = notificationItems();
-  var showPrefsCallout = !prefs.trails.length && !prefs.difficulty;
+  var showPrefsCallout = !hasPreferences;
 
   var chips = ["Όλα"].concat(ACTIVITIES).map(function (chip) {
     return `<button class="${activity === chip ? "active" : ""}"
@@ -657,6 +737,7 @@ function homeScreen() {
             ${icon("filter")}
           </button>
         </div>
+        ${locationControl()}
 
         <div class="category-scroll">
           <button class="${date ? "active" : ""}" data-action="toggleHomeDate"
@@ -674,15 +755,31 @@ function homeScreen() {
         }
 
         <div class="section-title">
-          <h2>Προτείνεται για εσένα</h2>
+          <h2>${
+            S.location
+              ? S.language === "en"
+                ? "Closest options to you"
+                : "Κοντινότερες επιλογές σε εσένα"
+              : S.language === "en"
+                ? "Recommended for you"
+                : "Προτείνεται για εσένα"
+          }</h2>
           ${
-            ranked.length > 4
+            ranked.length > 5
               ? `<button data-action="toggleShowAll">${
                   S.ui.homeShowAll ? "Λιγότερα" : "Όλα"
                 }</button>`
               : ""
           }
         </div>
+        ${
+          hasPreferences
+            ? `<p class="recommendation-note">
+                Οι ακριβείς αντιστοιχίες εμφανίζονται πρώτες. Αν είναι λιγότερες από 5, συμπληρώνουμε
+                τις προτάσεις με τις κοντινότερες εναλλακτικές.
+              </p>`
+            : ""
+        }
 
         ${
           showPrefsCallout
@@ -697,20 +794,60 @@ function homeScreen() {
         ${
           first
             ? `<div class="feed">
-                ${featuredCard(first.d, first.weather, weatherState.loading, first.reason)}
+                ${featuredCard(
+                  first.d,
+                  first.weather,
+                  weatherState.loading,
+                  first.reason,
+                  first.exactMatch,
+                  S.location
+                    ? S.language === "en"
+                      ? Math.round(first.distance) + " km from your current location"
+                      : Math.round(first.distance) + " χλμ. από την τρέχουσα τοποθεσία σου"
+                    : null
+                )}
                 <div class="feed-list">
                   ${rest
                     .map(function (item) {
-                      return compactCard(item.d, item.weather, item.reason, false);
+                      return compactCard(
+                        item.d,
+                        item.weather,
+                        item.reason,
+                        false,
+                        item.exactMatch,
+                        S.location
+                          ? S.language === "en"
+                            ? Math.round(item.distance) + " km from your current location"
+                            : Math.round(item.distance) + " χλμ. από την τρέχουσα τοποθεσία σου"
+                          : null
+                      );
                     })
                     .join("")}
                 </div>
               </div>`
             : emptyState(
                 icon("search"),
-                "Δεν βρέθηκαν προορισμοί",
-                "Δοκίμασε άλλη δραστηριότητα."
+                hasPreferences
+                  ? "Δεν βρέθηκαν προορισμοί με όλες τις προτιμήσεις σου"
+                  : "Δεν βρέθηκαν προορισμοί",
+                hasPreferences
+                  ? "Αλλάξτε τις προτιμήσεις ή τη δραστηριότητα για να δείτε περισσότερες προτάσεις."
+                  : "Δοκίμασε άλλη δραστηριότητα.",
+                hasPreferences
+                  ? '<button class="button button-dark" data-action="editPrefs">Επεξεργασία προτιμήσεων</button>'
+                  : ""
               )
+        }
+        ${
+          S.location
+            ? `<p class="nearby-places-hint">
+                ${
+                  S.language === "en"
+                    ? "Distances are straight-line estimates, not road distances."
+                    : "Οι αποστάσεις είναι σε ευθεία γραμμή, όχι οδικές."
+                }
+              </p>`
+            : ""
         }
 
         <div class="section-title">
@@ -734,6 +871,15 @@ function filterSheet() {
   var count = DESTINATIONS.filter(function (d) {
     return matchesFilters(d, draft, S.trips, weatherOf(d.id, null));
   }).length;
+  if (count === 0 && draft.query && findSearchLocation(draft.query)) {
+    var filtersWithoutQuery = Object.assign({}, draft, { query: "" });
+    count = Math.min(
+      5,
+      DESTINATIONS.filter(function (d) {
+        return matchesFilters(d, filtersWithoutQuery, S.trips, weatherOf(d.id, null));
+      }).length
+    );
+  }
 
   var groups = [
     { title: "Περιοχή", key: "regions", items: REGIONS },
@@ -800,7 +946,7 @@ function exploreScreen() {
   var user = currentUser();
   var f = S.filters;
 
-  var results = DESTINATIONS.map(function (d) {
+  var allResults = DESTINATIONS.map(function (d) {
     var weather = weatherOf(d.id, null);
     var r = recommend(
       d,
@@ -809,13 +955,41 @@ function exploreScreen() {
       openTripsFor(d.id, S.trips).length
     );
     return { d: d, weather: weather, score: r.score, reason: r.reason };
-  })
+  });
+  var results = allResults
     .filter(function (r) {
       return matchesFilters(r.d, f, S.trips, r.weather);
     })
     .sort(function (a, b) {
       return b.score - a.score;
     });
+  var searchedLocation = f.query ? findSearchLocation(f.query) : null;
+  var nearbyLocation = S.location || searchedLocation;
+  var nearbyPlaces = nearbyLocation ? nearbySearchPlaces(nearbyLocation, 10) : [];
+
+  if (nearbyLocation) {
+    var filtersWithoutQuery = Object.assign({}, f, { query: "" });
+    results = allResults
+      .filter(function (r) {
+        return matchesFilters(r.d, filtersWithoutQuery, S.trips, r.weather);
+      })
+      .map(function (r) {
+        return Object.assign({}, r, {
+          distance: distanceKm(nearbyLocation.lat, nearbyLocation.lon, r.d.lat, r.d.lon)
+        });
+      })
+      .sort(function (a, b) {
+        return a.distance - b.distance || b.score - a.score;
+      })
+      .slice(0, 5);
+  }
+  var nearbyName = nearbyLocation
+    ? S.location
+      ? S.language === "en"
+        ? "your current location"
+        : "την τρέχουσα τοποθεσία σου"
+      : searchLocationName(nearbyLocation)
+    : "";
 
   var activeCount = activeFilterCount(f);
 
@@ -847,6 +1021,7 @@ function exploreScreen() {
               ${activeCount > 0 ? `<i class="count">${activeCount}</i>` : ""}
             </button>
           </div>
+          ${locationControl()}
         </header>
 
         ${
@@ -865,7 +1040,15 @@ function exploreScreen() {
         }
 
         <div class="section-title">
-          <h2>${results.length} ${results.length === 1 ? "προορισμός" : "προορισμοί"}</h2>
+          <h2>${
+            nearbyLocation
+              ? S.language === "en"
+                ? "Closest places to " + nearbyName + " (" + results.length + ")"
+                : S.location
+                  ? "Κοντινότερες επιλογές από " + nearbyName + " (" + results.length + ")"
+                  : "Κοντινότερες επιλογές στην " + nearbyName + " (" + results.length + ")"
+              : results.length + " " + (results.length === 1 ? "προορισμός" : "προορισμοί")
+          }</h2>
           ${
             activeCount > 0 || f.query
               ? '<button data-action="clearAllFilters">Καθαρισμός</button>'
@@ -878,18 +1061,95 @@ function exploreScreen() {
             ? `<div class="results-grid">
                 ${results
                   .map(function (r) {
-                    return compactCard(r.d, r.weather, r.reason, true);
+                    var nearbyLabel = nearbyLocation
+                      ? S.language === "en"
+                        ? Math.round(r.distance) + " km from " + nearbyName
+                        : "χλμ. από " + nearbyName
+                      : null;
+                    return compactCard(r.d, r.weather, r.reason, true, undefined, nearbyLabel);
                   })
                   .join("")}
               </div>`
             : emptyState(
                 icon("search"),
-                "Δεν βρέθηκε κάτι",
-                "Δοκίμασε άλλη λέξη ή λιγότερα φίλτρα.",
+                nearbyLocation
+                  ? S.language === "en"
+                    ? "No nearby destinations match your filters"
+                    : "Δεν υπάρχουν κοντινοί προορισμοί με αυτά τα φίλτρα"
+                  : "Δεν βρέθηκε κάτι",
+                nearbyLocation
+                  ? S.language === "en"
+                    ? "Try removing a filter to see nearby destinations."
+                    : "Αφαίρεσε κάποιο φίλτρο για να δεις κοντινούς προορισμούς."
+                  : "Δοκίμασε άλλη λέξη ή λιγότερα φίλτρα.",
                 `<button class="button button-dark" data-action="clearAllFilters">
                   Καθαρισμός όλων
                 </button>`
               )
+        }
+        ${
+          nearbyLocation
+            ? `<p class="gazetteer-credit">
+                ${
+                  S.language === "en"
+                    ? "Place-name data: "
+                    : "Δεδομένα τοπωνυμίων: "
+                }
+                <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>
+                · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+              </p>`
+            : ""
+        }
+        ${
+          nearbyPlaces.length
+            ? `<section class="nearby-places" aria-labelledby="nearby-places-title">
+                <div class="section-title">
+                  <h2 id="nearby-places-title">${
+                    S.language === "en"
+                      ? "Nearby towns and villages"
+                      : "Κοντινές πόλεις και χωριά"
+                  }</h2>
+                  <span>${nearbyPlaces.length}</span>
+                </div>
+                <p class="nearby-places-hint">${
+                  S.language === "en"
+                    ? "Choose a place to see what is nearby."
+                    : "Επίλεξε έναν τόπο για να δεις τι υπάρχει κοντά του."
+                }</p>
+                <div class="nearby-place-list">
+                  ${nearbyPlaces
+                    .map(function (result) {
+                      var placeName = searchLocationName(result.place);
+                      var population = result.place.population
+                        ? new Intl.NumberFormat(S.language === "en" ? "en" : "el-GR").format(
+                            result.place.population
+                          ) +
+                          (S.language === "en" ? " residents" : " κάτοικοι")
+                        : S.language === "en"
+                          ? "Populated place"
+                          : "Οικισμός";
+                      return `<button class="nearby-place" data-action="searchNearPlace"
+                          data-value="${esc(placeName)}">
+                          <span class="nearby-place-copy">
+                            <strong>${esc(placeName)}</strong>
+                            <small>${esc(population)}</small>
+                          </span>
+                          <span class="nearby-distance">
+                            ${Math.round(result.distance)} ${
+                              S.language === "en" ? "km away" : "χλμ. μακριά"
+                            }
+                          </span>
+                        </button>`;
+                    })
+                    .join("")}
+                </div>
+                <p class="gazetteer-credit">
+                  ${S.language === "en" ? "Place-name data: " : "Δεδομένα τοπωνυμίων: "}
+                  <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>
+                  · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>
+                </p>
+              </section>`
+            : ""
         }
       </div>
     </main>`;

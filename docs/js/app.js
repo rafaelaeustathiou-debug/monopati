@@ -65,11 +65,72 @@ function render() {
   var focus = captureFocus();
 
   root.innerHTML = currentScreenHtml() + overlaysHtml();
+  root.insertAdjacentHTML(
+    "beforeend",
+    '<div class="language-switcher" role="group" aria-label="' +
+      (S.language === "en" ? "Language" : "Γλώσσα") +
+      '">' +
+      '<button type="button" data-action="setLanguage" data-value="en" aria-pressed="' +
+      (S.language === "en") +
+      '">English</button>' +
+      '<button type="button" data-action="setLanguage" data-value="el" aria-pressed="' +
+      (S.language === "el") +
+      '">' +
+      (S.language === "en" ? "Greek" : "Ελληνικά") +
+      "</button>" +
+      "</div>"
+  );
+  document.documentElement.lang = S.language;
+  document.title =
+    S.language === "en" ? "Treko — Find your next adventure" : "Treko — Βρες πού θέλεις να πας";
+  var description = document.querySelector('meta[name="description"]');
+  if (description) {
+    description.content =
+      S.language === "en"
+        ? "Trip ideas in Greece, weather forecasts, and group outings."
+        : "Treko — προτάσεις εκδρομών στην Ελλάδα, πρόγνωση καιρού και ομαδικές εξορμήσεις.";
+  }
+  localizeRenderedContent(root);
 
   restoreFocus(focus);
   document.querySelectorAll("[data-scroll-bottom]").forEach(function (box) {
     box.scrollTop = box.scrollHeight;
   });
+}
+
+function requestCurrentLocation() {
+  if (!navigator.geolocation) {
+    S.locationStatus = "unsupported";
+    render();
+    return;
+  }
+  var locationRequestId = ++S.locationRequestId;
+  S.locationStatus = "locating";
+  render();
+  navigator.geolocation.getCurrentPosition(
+    function (position) {
+      if (locationRequestId !== S.locationRequestId) return;
+      S.location = {
+        lat: position.coords.latitude,
+        lon: position.coords.longitude
+      };
+      S.locationStatus = "ready";
+      S.filters = Object.assign({}, S.filters, { query: "" });
+      render();
+    },
+    function (error) {
+      if (locationRequestId !== S.locationRequestId) return;
+      S.location = null;
+      S.locationStatus =
+        error.code === error.PERMISSION_DENIED
+          ? "denied"
+          : error.code === error.TIMEOUT
+            ? "timeout"
+            : "unavailable";
+      render();
+    },
+    { enableHighAccuracy: false, maximumAge: 300000, timeout: 12000 }
+  );
 }
 
 /* Κρατάει το πεδίο που έγραφε ο χρήστης ενεργό μετά το redraw */
@@ -100,10 +161,6 @@ function restoreFocus(focus) {
 /* --------------------------------------------------------------------------
    ΚΛΙΚ
    -------------------------------------------------------------------------- */
-var emailOk = function (email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim());
-};
-
 function closeOverlays() {
   S.ui.sheet = null;
   S.ui.filterDraft = null;
@@ -123,6 +180,11 @@ document.addEventListener("click", function (event) {
   var draft;
 
   switch (action) {
+    case "setLanguage":
+      S.language = value === "en" ? "en" : "el";
+      storageSet("treko:language", S.language);
+      render();
+      return;
     /* --- Πλοήγηση --- */
     case "back":
       back();
@@ -223,6 +285,24 @@ document.addEventListener("click", function (event) {
       S.filters = Object.assign({}, S.filters, { query: "" });
       render();
       return;
+    case "searchNearPlace":
+      S.locationRequestId += 1;
+      S.location = null;
+      S.locationStatus = null;
+      S.filters = Object.assign({}, S.filters, { query: value });
+      render();
+      return;
+    case "useMyLocation": {
+      if (S.locationStatus === "ready") {
+        S.locationRequestId += 1;
+        S.location = null;
+        S.locationStatus = null;
+        render();
+        return;
+      }
+      requestCurrentLocation();
+      return;
+    }
     case "clearAllFilters":
       S.filters = JSON.parse(JSON.stringify(DEFAULT_FILTERS));
       render();
@@ -395,6 +475,9 @@ document.addEventListener("input", function (event) {
 
   /* Η αναζήτηση φιλτράρει καθώς γράφεις */
   if (field === "query") {
+    S.locationRequestId += 1;
+    S.location = null;
+    S.locationStatus = null;
     S.filters = Object.assign({}, S.filters, { query: el.value });
     render();
     return;
@@ -469,8 +552,12 @@ document.addEventListener("submit", function (event) {
     S.ui.submitted = true;
     S.ui.errors = {
       name: (v.name || "").trim().length < 2 ? "Γράψε τουλάχιστον 2 χαρακτήρες." : "",
-      email: !emailOk(v.email || "") ? "Γράψε ένα έγκυρο email." : "",
-      password: (v.password || "").length < 6 ? "Τουλάχιστον 6 χαρακτήρες." : ""
+      email: !emailOk(v.email || "")
+        ? "Αυτή η διεύθυνση email δεν φαίνεται έγκυρη. Έλεγξέ την και δοκίμασε ξανά."
+        : "",
+      password: !passwordOk(v.password || "")
+        ? "Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες."
+        : ""
     };
     var valid =
       !S.ui.errors.name && !S.ui.errors.email && !S.ui.errors.password && S.ui.signupDraft.accepted;
@@ -546,3 +633,4 @@ document.addEventListener("submit", function (event) {
    -------------------------------------------------------------------------- */
 render();
 loadForecasts(render);
+requestCurrentLocation();

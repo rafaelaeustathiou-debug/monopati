@@ -31,6 +31,39 @@ function cls() {
   return out.join(" ");
 }
 
+function emailOk(email) {
+  var address = String(email).trim();
+  if (address.length > 254) return false;
+
+  var at = address.indexOf("@");
+  if (at < 1 || at !== address.lastIndexOf("@")) return false;
+
+  var local = address.slice(0, at);
+  var domain = address.slice(at + 1);
+  var atom = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+";
+  if (local.length > 64 || !new RegExp("^" + atom + "(?:\\." + atom + ")*$").test(local)) {
+    return false;
+  }
+
+  var labels = domain.split(".");
+  if (labels.length < 2 || labels.some(function (label) {
+    return (
+      label.length === 0 ||
+      label.length > 63 ||
+      !/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)
+    );
+  })) {
+    return false;
+  }
+
+  var topLevelDomain = labels[labels.length - 1];
+  return /^(?:[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{2,59})$/i.test(topLevelDomain);
+}
+
+function passwordOk(password) {
+  return String(password).length >= 6;
+}
+
 /* --------------------------------------------------------------------------
    ΗΜΕΡΟΜΗΝΙΕΣ
    -------------------------------------------------------------------------- */
@@ -63,13 +96,17 @@ function parseISO(iso) {
 }
 
 function formatDay(iso) {
-  return new Intl.DateTimeFormat("el-GR", { weekday: "short", day: "numeric", month: "short" })
+  return new Intl.DateTimeFormat(S.language === "en" ? "en-GB" : "el-GR", {
+    weekday: "short",
+    day: "numeric",
+    month: "short"
+  })
     .format(parseISO(iso))
     .replace(",", "");
 }
 
 function formatLongDay(iso) {
-  return new Intl.DateTimeFormat("el-GR", {
+  return new Intl.DateTimeFormat(S.language === "en" ? "en-GB" : "el-GR", {
     weekday: "long",
     day: "numeric",
     month: "long"
@@ -77,8 +114,10 @@ function formatLongDay(iso) {
 }
 
 function weekdayShort(iso) {
-  if (iso === todayISO()) return "Σήμερα";
-  return new Intl.DateTimeFormat("el-GR", { weekday: "short" }).format(parseISO(iso));
+  if (iso === todayISO()) return S.language === "en" ? "Today" : "Σήμερα";
+  return new Intl.DateTimeFormat(S.language === "en" ? "en-GB" : "el-GR", {
+    weekday: "short"
+  }).format(parseISO(iso));
 }
 
 function daysUntil(iso) {
@@ -87,6 +126,12 @@ function daysUntil(iso) {
 
 function relativeDay(iso) {
   var days = daysUntil(iso);
+  if (S.language === "en") {
+    if (days === 0) return "Today";
+    if (days === 1) return "Tomorrow";
+    if (days > 1) return "In " + days + " days";
+    return "Completed";
+  }
   if (days === 0) return "Σήμερα";
   if (days === 1) return "Αύριο";
   if (days > 1) return "Σε " + days + " μέρες";
@@ -94,7 +139,10 @@ function relativeDay(iso) {
 }
 
 function formatTime(iso) {
-  return new Intl.DateTimeFormat("el-GR", { hour: "2-digit", minute: "2-digit" }).format(
+  return new Intl.DateTimeFormat(S.language === "en" ? "en-GB" : "el-GR", {
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(
     new Date(iso)
   );
 }
@@ -111,6 +159,89 @@ function normalizeText(value) {
     .trim();
 }
 
+var placeSearchIndex = null;
+
+function indexPlaceName(index, name, place) {
+  var key = normalizeText(name);
+  if (key.length < 2) return;
+
+  var current = index[key];
+  if (!current) {
+    index[key] = place;
+    return;
+  }
+
+  var isCanonical = key === normalizeText(place.name) || key === normalizeText(place.ascii);
+  var currentIsCanonical =
+    key === normalizeText(current.name) || key === normalizeText(current.ascii);
+  if (
+    (isCanonical && !currentIsCanonical) ||
+    (isCanonical === currentIsCanonical && place.population > current.population)
+  ) {
+    index[key] = place;
+  }
+}
+
+function findSearchLocation(query) {
+  if (!placeSearchIndex) {
+    placeSearchIndex = Object.create(null);
+    GREEK_PLACES.forEach(function (place) {
+      [place.name, place.ascii]
+        .concat(place.aliases ? place.aliases.split(",") : [])
+        .forEach(function (name) {
+          indexPlaceName(placeSearchIndex, name, place);
+        });
+    });
+  }
+
+  var normalized = normalizeText(query);
+  var words = normalized.split(/[^a-z0-9\u0370-\u03ff]+/).filter(function (word) {
+    return word.length >= 3;
+  });
+  var candidates = [normalized].concat(words).sort(function (a, b) {
+    return b.length - a.length;
+  });
+  for (var i = 0; i < candidates.length; i++) {
+    if (placeSearchIndex[candidates[i]]) return placeSearchIndex[candidates[i]];
+  }
+  return null;
+}
+
+function searchLocationName(place) {
+  if (S.language === "en") return place.ascii || place.name;
+  if (/[\u0370-\u03ff]/.test(place.name)) return place.name;
+  var greekAlias = (place.aliases || "").split(",").find(function (name) {
+    return /[\u0370-\u03ff]/.test(name);
+  });
+  return greekAlias || place.ascii || place.name;
+}
+
+function nearbySearchPlaces(location, limit) {
+  return GREEK_PLACES.map(function (place) {
+    return {
+      place: place,
+      distance: distanceKm(location.lat, location.lon, place.lat, place.lon)
+    };
+  })
+    .filter(function (result) {
+      return result.distance >= 0.5;
+    })
+    .sort(function (a, b) {
+      return a.distance - b.distance || b.place.population - a.place.population;
+    })
+    .slice(0, limit);
+}
+
+function distanceKm(lat1, lon1, lat2, lon2) {
+  var radians = Math.PI / 180;
+  var latitudeDelta = (lat2 - lat1) * radians;
+  var longitudeDelta = (lon2 - lon1) * radians;
+  var haversine =
+    Math.sin(latitudeDelta / 2) ** 2 +
+    Math.cos(lat1 * radians) * Math.cos(lat2 * radians) * Math.sin(longitudeDelta / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+
 function openTripsFor(destinationId, trips) {
   return trips.filter(function (t) {
     return (
@@ -121,9 +252,25 @@ function openTripsFor(destinationId, trips) {
   });
 }
 
+function matchesPreferences(destination, prefs, openGroupTrips) {
+  var trailsMatch =
+    !(prefs.trails || []).length ||
+    (prefs.trails || []).some(function (trail) {
+      return trail === "Συνδυασμός"
+        ? destination.trails.length > 1
+        : destination.trails.indexOf(trail) !== -1;
+    });
+  return (
+    trailsMatch &&
+    (!prefs.difficulty || destination.difficulty === prefs.difficulty) &&
+    (!prefs.duration || destination.duration === prefs.duration) &&
+    (prefs.company !== "Με ομάδα" || openGroupTrips > 0)
+  );
+}
+
 function matchesFilters(d, f, trips, weather) {
   if (f.query) {
-    var haystack = normalizeText(
+    var haystack =
       d.name +
         " " +
         d.area +
@@ -134,8 +281,9 @@ function matchesFilters(d, f, trips, weather) {
         " " +
         d.landscapes.join(" ") +
         " " +
-        d.trails.join(" ")
-    );
+        d.trails.join(" ");
+    if (S.language === "en") haystack += " " + translateToEnglish(haystack);
+    haystack = normalizeText(haystack);
     if (haystack.indexOf(normalizeText(f.query)) === -1) return false;
   }
   if (f.regions.length && f.regions.indexOf(d.region) === -1) return false;
@@ -167,26 +315,47 @@ function recommend(d, prefs, weather, openTrips) {
   var score = 0;
   var reasons = [];
   var hiking = d.activity === "Πεζοπορία";
-  var trails = prefs.trails.filter(function (t) {
+  var selectedTrails = prefs.trails || [];
+  var trails = selectedTrails.filter(function (t) {
     return t === "Συνδυασμός" ? d.trails.length > 1 : d.trails.indexOf(t) !== -1;
   });
 
   score += hiking ? 4 : d.trails.length ? 0 : -3;
+  if (selectedTrails.length) {
+    score += trails.length ? 12 + trails.length : -8;
+  }
   if (trails.length) {
-    score += 2 * trails.length;
     reasons.push("Σου αρέσουν: " + trails.join(", ").toLowerCase() + ".");
   }
-  if (prefs.difficulty === d.difficulty) {
-    score += 2;
-    reasons.push("Πεζοπορία στο επίπεδό σου: " + d.difficulty.toLowerCase() + ".");
+  if (prefs.difficulty) {
+    if (prefs.difficulty === d.difficulty) {
+      score += 12;
+      reasons.push("Πεζοπορία στο επίπεδό σου: " + d.difficulty.toLowerCase() + ".");
+    } else {
+      score -= 5;
+    }
   }
-  if (prefs.duration === d.duration) {
-    score += 2;
-    reasons.push("Διάρκεια όπως τη θέλεις: " + d.duration.toLowerCase() + ".");
+  if (prefs.duration) {
+    if (prefs.duration === d.duration) {
+      score += 10;
+      reasons.push("Διάρκεια όπως τη θέλεις: " + d.duration.toLowerCase() + ".");
+    } else {
+      score -= 4;
+    }
   }
-  if (prefs.company === "Με ομάδα" && openTrips > 0) {
-    score += 2;
-    reasons.push("Υπάρχει ομαδική εκδρομή με ελεύθερες θέσεις.");
+  if (prefs.company === "Με ομάδα") {
+    if (openTrips > 0) {
+      score += 8;
+      reasons.push("Υπάρχει ομαδική εκδρομή με ελεύθερες θέσεις.");
+    } else {
+      score -= 3;
+    }
+  } else if (prefs.company === "Με φίλους") {
+    score += 3;
+    reasons.push("Καλή επιλογή για εξόρμηση με φίλους.");
+  } else if (prefs.company === "Μόνος/η") {
+    score += 3;
+    reasons.push("Καλή επιλογή για ατομική εξόρμηση.");
   }
   if (weather) {
     if (weather.rainy) {
@@ -215,6 +384,11 @@ function initials(name) {
 
 function greeting() {
   var hour = new Date().getHours();
+  if (S.language === "en") {
+    if (hour < 12) return "Good morning";
+    if (hour < 19) return "Good afternoon";
+    return "Good evening";
+  }
   if (hour < 12) return "Καλημέρα";
   if (hour < 19) return "Καλό απόγευμα";
   return "Καλησπέρα";

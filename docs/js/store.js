@@ -34,8 +34,12 @@ try {
    Η ΚΑΤΑΣΤΑΣΗ
    -------------------------------------------------------------------------- */
 var S = {
+  language: storageGet("treko:language", "el") === "en" ? "en" : "el",
   users: storageGet("treko:users", []),
   session: null,
+  location: null,
+  locationStatus: null,
+  locationRequestId: 0,
   favoritesByUser: storageGet("treko:favorites", {}),
   trips: storageGet("treko:trips", null) || seedTrips(),
   filters: JSON.parse(JSON.stringify(DEFAULT_FILTERS)),
@@ -180,6 +184,12 @@ function hashPassword(value) {
 }
 
 function signup(name, email, password) {
+  if (!emailOk(email)) {
+    return Promise.resolve("Αυτή η διεύθυνση email δεν φαίνεται έγκυρη. Έλεγξέ την και δοκίμασε ξανά.");
+  }
+  if (!passwordOk(password)) {
+    return Promise.resolve("Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.");
+  }
   var exists = S.users.some(function (u) {
     return sameEmail(u.email, email);
   });
