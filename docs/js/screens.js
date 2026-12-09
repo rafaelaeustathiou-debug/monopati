@@ -32,6 +32,164 @@ function weatherBadge(weather, loading) {
     </span>`;
 }
 
+function weatherWarning(weather) {
+  var strongWind = !!weather && weather.wind >= 35;
+  if (!weather || (!weather.rainy && !strongWind)) return "";
+  var english = S.language === "en";
+  var message =
+    weather.rainy && strongWind
+      ? english
+        ? "Unfavorable weather and strong winds are forecast. Be careful and consider changing your plans."
+        : "Προβλέπονται δυσμενείς καιρικές συνθήκες και ισχυροί άνεμοι. Πρόσεχε και σκέψου να αλλάξεις τα σχέδιά σου."
+      : weather.rainy
+        ? english
+          ? "Poor weather is forecast. Check conditions and take care before setting out."
+          : "Προβλέπονται δυσμενείς καιρικές συνθήκες. Έλεγξε τον καιρό και πρόσεχε πριν ξεκινήσεις."
+        : english
+          ? "Strong winds are forecast. Be careful and consider changing your plans."
+          : "Προβλέπονται ισχυροί άνεμοι. Πρόσεχε και σκέψου να αλλάξεις τα σχέδιά σου.";
+  return `<div class="reason warn weather-warning" role="alert">
+      ${svgIcon("warning", 14)}<span>${message}</span>
+    </div>`;
+}
+
+function clothingAdvice(weather) {
+  if (!weather) return "";
+
+  var english = S.language === "en";
+  var kind = weatherKind(weather.code);
+  var outfit;
+  var equipment = english
+    ? ["Daypack", "Water and trail snacks", "Charged phone with the route saved offline"]
+    : ["Σακίδιο ημέρας", "Νερό και σνακ διαδρομής", "Φορτισμένο κινητό με αποθηκευμένη τη διαδρομή"];
+
+  if (weather.temp <= 5) {
+    outfit = {
+      title: english ? "Bundle up for the cold" : "Ντύσου ζεστά για το κρύο",
+      summary: english
+        ? "Cold mountain air calls for warm layers that you can adjust as you hike."
+        : "Το κρύο στο βουνό θέλει ζεστές στρώσεις που μπορείς να προσαρμόζεις στη διαδρομή.",
+      items: english
+        ? ["Thermal base layer", "Fleece or warm mid-layer", "Insulated jacket"]
+        : ["Ισοθερμική μπλούζα", "Fleece ή ζεστή ενδιάμεση στρώση", "Μονωτικό μπουφάν"]
+    };
+  } else if (weather.temp <= 12) {
+    outfit = {
+      title: english ? "Dress in warm layers" : "Ντύσου σε ζεστές στρώσεις",
+      summary: english
+        ? "A warm layer and a protective outer jacket will keep you comfortable."
+        : "Μια ζεστή στρώση και ένα προστατευτικό πανωφόρι θα σε κρατήσουν άνετα.",
+      items: english
+        ? ["Long-sleeved base layer", "Light fleece or sweater", "Water-resistant jacket"]
+        : ["Μακρυμάνικη μπλούζα", "Ελαφρύ fleece ή πουλόβερ", "Ανθεκτικό στο νερό μπουφάν"]
+    };
+  } else if (weather.temp <= 19) {
+    outfit = {
+      title: english ? "Keep a layer handy" : "Έχε μια στρώση πρόχειρη",
+      summary: english
+        ? "Mild weather can feel cooler on exposed trails, so bring a removable layer."
+        : "Ο ήπιος καιρός μπορεί να δροσίσει στα ανοιχτά μονοπάτια· πάρε μια στρώση που αφαιρείται.",
+      items: english
+        ? ["Breathable long-sleeved top", "Light fleece or windbreaker", "Comfortable hiking trousers"]
+        : ["Διαπνέουσα μπλούζα με μακριά μανίκια", "Ελαφρύ fleece ή αντιανεμικό", "Άνετο παντελόνι πεζοπορίας"]
+    };
+  } else if (weather.temp <= 26) {
+    outfit = {
+      title: english ? "Choose light, breathable clothes" : "Προτίμησε ελαφριά ρούχα",
+      summary: english
+        ? "Comfortable, breathable fabrics are best for a mild day outdoors."
+        : "Άνετα υφάσματα που αναπνέουν είναι ιδανικά για μια ήπια μέρα έξω.",
+      items: english
+        ? ["Breathable T-shirt", "Light hiking trousers", "Comfortable hiking shoes"]
+        : ["Διαπνέουσα κοντομάνικη μπλούζα", "Ελαφρύ παντελόνι πεζοπορίας", "Άνετα ορειβατικά παπούτσια"]
+    };
+  } else {
+    outfit = {
+      title: english ? "Stay cool in the heat" : "Μείνε δροσερά στη ζέστη",
+      summary: english
+        ? "Choose airy fabrics and protect yourself from the strong sun."
+        : "Διάλεξε δροσερά υφάσματα και προστάτεψε το δέρμα σου από τον δυνατό ήλιο.",
+      items: english
+        ? ["Lightweight, breathable top", "Shorts or light trousers", "A light sun hat"]
+        : ["Ελαφριά, διαπνέουσα μπλούζα", "Σορτς ή ελαφρύ παντελόνι", "Ελαφρύ καπέλο"]
+    };
+  }
+
+  if (weather.temp <= 5) {
+    equipment.push(english ? "A warm drink in an insulated flask" : "Ζεστό ρόφημα σε ισοθερμικό παγούρι");
+  } else if (weather.temp > 26) {
+    equipment.push(english ? "Extra water for hot conditions" : "Επιπλέον νερό για τη ζέστη");
+  }
+
+  var weatherTip;
+  if (kind === "snow") {
+    outfit.items.push(english ? "Waterproof boots and warm gloves" : "Αδιάβροχα μποτάκια και ζεστά γάντια");
+    equipment.push(english ? "Trekking poles and gaiters" : "Μπατόν πεζοπορίας και γκέτες");
+    weatherTip = english
+      ? "Snow is in the forecast: choose grippy, waterproof footwear."
+      : "Αναμένεται χιόνι: προτίμησε αδιάβροχα παπούτσια με καλή πρόσφυση.";
+  } else if (kind === "rain" || kind === "storm" || weather.rain >= 50) {
+    outfit.items.push(english ? "Waterproof shell and grippy shoes" : "Αδιάβροχο και παπούτσια με καλή πρόσφυση");
+    equipment.push(english ? "Backpack rain cover and waterproof phone pouch" : "Κάλυμμα σακιδίου και αδιάβροχη θήκη κινητού");
+    weatherTip = english
+      ? "Rain is possible: pack a waterproof layer and keep your spare clothes dry."
+      : "Υπάρχει πιθανότητα βροχής: πάρε αδιάβροχο και κράτησε στεγνά τα εφεδρικά ρούχα.";
+  } else if (kind === "sun" || kind === "partly") {
+    if (weather.temp <= 26) outfit.items.push(english ? "A sun hat" : "Καπέλο για τον ήλιο");
+    equipment.push(english ? "Sunglasses and sunscreen" : "Γυαλιά ηλίου και αντηλιακό");
+    weatherTip = english
+      ? "Sunny conditions: wear a hat and reapply sunscreen during the hike."
+      : "Με ήλιο, φόρεσε καπέλο και ανανέωσε το αντηλιακό στη διαδρομή.";
+  } else if (kind === "fog") {
+    equipment.push(english ? "Headlamp and offline map" : "Φακός κεφαλής και χάρτης εκτός σύνδεσης");
+    weatherTip = english
+      ? "Low visibility: wear a bright outer layer and stay on the marked trail."
+      : "Περιορισμένη ορατότητα: φόρεσε ένα φωτεινό πανωφόρι και μείνε στο σηματοδοτημένο μονοπάτι.";
+  } else {
+    weatherTip = english
+      ? "Mountain weather can change quickly; keep a light windproof layer in your pack."
+      : "Ο καιρός στο βουνό αλλάζει γρήγορα· έχε ένα ελαφρύ αντιανεμικό στο σακίδιο.";
+  }
+
+  if (weather.wind >= 35) {
+    outfit.items.push(english ? "A windproof outer layer" : "Αντιανεμικό πανωφόρι");
+    equipment.push(english ? "Trekking poles for exposed sections" : "Μπατόν για τα εκτεθειμένα σημεία");
+    weatherTip = english
+      ? "Strong winds are expected: wear a windproof outer layer."
+      : "Αναμένονται δυνατοί άνεμοι: φόρεσε αντιανεμικό πανωφόρι.";
+  }
+
+  return `<section class="clothing-advice" aria-label="${english ? "Clothing and equipment suggestions" : "Προτάσεις για ρούχα και εξοπλισμό"}">
+      <div class="clothing-advice-heading">
+        <span class="clothing-weather-icon">${weatherIcon(weather.code, 20)}</span>
+        <div>
+          <small>${english ? "WHAT TO WEAR" : "ΤΙ ΝΑ ΦΟΡΕΣΕΙΣ"} · ${weather.temp}°C</small>
+          <h2>${outfit.title}</h2>
+        </div>
+      </div>
+      <p class="clothing-summary">${outfit.summary}</p>
+      <div class="clothing-advice-list">
+        <div>
+          <h3>${english ? "Clothing" : "Ρούχα"}</h3>
+          <ul class="clothing-items">${outfit.items
+            .map(function (item) {
+              return `<li><span aria-hidden="true">✓</span>${item}</li>`;
+            })
+            .join("")}</ul>
+        </div>
+        <div>
+          <h3>${english ? "Equipment" : "Εξοπλισμός"}</h3>
+          <ul class="clothing-items">${equipment
+            .map(function (item) {
+              return `<li><span aria-hidden="true">✓</span>${item}</li>`;
+            })
+            .join("")}</ul>
+        </div>
+      </div>
+      <p class="clothing-tip">${weatherTip}</p>
+    </section>`;
+}
+
 function recommendationBadge(isExactMatch) {
     return `<span class="${cls("recommendation-match", isExactMatch ? "exact" : "alternative")}">
       ${isExactMatch ? "Ταιριάζει στις επιλογές σου" : "Κοντινή εναλλακτική με βάση τις επιλογές σου"}
@@ -58,6 +216,7 @@ function featuredCard(d, weather, loading, reason, exactMatch, nearbyLabel) {
         </div>
         ${nearbyLabel ? `<span class="nearby-distance">${esc(nearbyLabel)}</span>` : ""}
         ${exactMatch == null ? "" : recommendationBadge(exactMatch)}
+        ${weatherWarning(weather)}
         <div class="reason">${icon("compass")}${esc(reason)}</div>
       </div>
     </article>`;
@@ -80,6 +239,7 @@ function compactCard(d, weather, note, showFavorite, exactMatch, nearbyLabel) {
               </span>`
             : ""
         }
+        ${weatherWarning(weather)}
       </div>
       ${showFavorite ? favoriteButton(d.id, "favorite inline") : ""}
     </article>`;
@@ -143,19 +303,60 @@ function avatarsHtml(people, max) {
   return `<span class="avatars">${shown.join("")}${extra}</span>`;
 }
 
+function tripWeatherSummary(weather, tripDate, compact) {
+  var english = S.language === "en";
+  if (!weather) {
+    var unavailableText =
+      daysUntil(tripDate) > 13
+        ? english
+          ? "Forecast available closer to the trip date."
+          : "Η πρόγνωση θα είναι διαθέσιμη πιο κοντά στην ημερομηνία."
+        : weatherState.loading
+          ? english
+            ? "Loading forecast for this date…"
+            : "Φόρτωση πρόγνωσης για αυτή την ημερομηνία…"
+          : weatherState.error
+            ? english
+              ? "Forecast is unavailable right now."
+              : "Η πρόγνωση δεν είναι διαθέσιμη αυτή τη στιγμή."
+            : english
+              ? "No forecast available for this date."
+              : "Δεν υπάρχει πρόγνωση για αυτή την ημερομηνία.";
+    return `<div class="${cls("trip-weather-summary", compact && "compact", "unavailable")}">
+        ${svgIcon("warning", 15)}<span>${unavailableText}</span>
+      </div>`;
+  }
+
+  var min = weather.min == null ? weather.temp : weather.min;
+  var max = weather.max == null ? weather.temp : weather.max;
+  var temperatureText = english
+    ? `High ${max}° · Low ${min}°`
+    : `Μέγιστη ${max}° · Ελάχιστη ${min}°`;
+  var forecastDetails = english
+    ? `Trip-date forecast · ${formatDay(tripDate)} · ${weather.rain}% chance of rain · ${weather.wind} km/h wind`
+    : `Πρόγνωση για την ημερομηνία · ${formatDay(tripDate)} · ${weather.rain}% πιθανότητα βροχής · άνεμος ${weather.wind} km/h`;
+
+  return `<div class="${cls("trip-weather-summary", compact && "compact")}">
+      ${weatherIcon(weather.code, compact ? 16 : 18)}
+      <span>
+        <b>${esc(weather.label)} · ${temperatureText}</b>
+        <small>${esc(forecastDetails)}</small>
+      </span>
+    </div>`;
+}
+
 function tripCardHtml(trip) {
   var d = getDestination(trip.destinationId);
   if (!d) return "";
-  var full = trip.participants.length >= trip.maxPeople;
+  var weather = weatherOf(d.id, trip.date);
   var joined = isParticipant(trip);
-  var spots = trip.maxPeople - trip.participants.length;
   var status = isOrganizer(trip)
     ? "Διοργανωτής"
     : joined
       ? "Συμμετέχεις"
-      : full
-        ? "Πλήρης"
-        : spots + " θέσεις";
+      : S.language === "en"
+        ? "Open to join"
+        : "Ανοιχτή συμμετοχή";
   return `<article class="trip-card clickable" role="button" tabindex="0"
       data-action="openTrip" data-id="${esc(trip.id)}"
       aria-label="${esc(d.name)}, ${esc(formatDay(trip.date))}">
@@ -164,9 +365,11 @@ function tripCardHtml(trip) {
         <span class="trip-date">${esc(formatDay(trip.date))} · ${esc(trip.time)}</span>
         <h3>${esc(d.name)}</h3>
         <p>${esc(trip.meetingPoint)}</p>
+        ${tripWeatherSummary(weather, trip.date, true)}
+        ${weatherWarning(weather)}
         <div class="trip-card-foot">
           ${avatarsHtml(trip.participants, 3)}
-          <span class="${cls("status", joined && "joined", !joined && full && "full")}">
+          <span class="${cls("status", joined && "joined")}">
             ${esc(status)}
           </span>
         </div>
@@ -532,7 +735,7 @@ function onboardingSteps(draft) {
     },
     {
       title: "Με ποιον ανεβαίνεις στο βουνό;",
-      text: "Αν σου αρέσει η παρέα, θα σου προτείνουμε ομαδικές πεζοπορίες με ελεύθερες θέσεις.",
+      text: "Αν σου αρέσει η παρέα, θα σου προτείνουμε ομαδικές πεζοπορίες όπου μπορείς να συμμετέχεις.",
       single: true,
       content: COMPANY_OPTIONS.map(function (o) {
         return optionButton({
@@ -1158,6 +1361,121 @@ function exploreScreen() {
 /* --------------------------------------------------------------------------
    06 ΣΕΛΙΔΑ ΠΡΟΟΡΙΣΜΟΥ (+ 07 καιρός 7 ημερών)
    -------------------------------------------------------------------------- */
+function destinationPhotos(destination) {
+  return [
+    {
+      image: destination.image,
+      credit: destination.imageCredit,
+      license: destination.imageLicense,
+      licenseUrl: destination.imageLicenseUrl,
+      sourceUrl: destination.imageSourceUrl
+    }
+  ].concat(destination.gallery || []);
+}
+
+function destinationRouteUrl(destination) {
+  var route = destination.route;
+  var params = [
+    "api=1",
+    "origin=" + encodeURIComponent(route.start),
+    "destination=" + encodeURIComponent(route.end),
+    "travelmode=walking"
+  ];
+  if (route.waypoints && route.waypoints.length) {
+    params.push("waypoints=" + encodeURIComponent(route.waypoints.join("|")));
+  }
+  return "https://www.google.com/maps/dir/?" + params.join("&");
+}
+
+function distanceRouteButton(destination) {
+  var route = destination.route;
+  var english = S.language === "en";
+  var routeVia =
+    route.waypoints && route.waypoints.length
+      ? english
+        ? ` via ${esc(route.waypoints.join(", "))}`
+        : ` μέσω ${esc(route.waypoints.join(", "))}`
+      : "";
+  var label = english
+    ? `Open walking route in Google Maps from ${esc(route.start)}${routeVia} to ${esc(route.end)}`
+    : `Άνοιγμα πεζοπορικής διαδρομής στους Χάρτες Google από ${esc(
+        route.start
+      )}${routeVia} έως ${esc(route.end)}`;
+
+  return `<a class="distance-route-button" href="${esc(
+    destinationRouteUrl(destination)
+  )}" target="_blank" rel="noopener noreferrer" aria-label="${label}">
+      <b>${destination.distanceApproximate ? "≈ " : ""}${esc(destination.distanceKm)} km</b>
+      <span>${english ? "View walking route" : "Δες τη διαδρομή"}</span>
+    </a>`;
+}
+
+function photoCarousel(destination, carouselId, small, overlay) {
+  var photos = destinationPhotos(destination);
+  var english = S.language === "en";
+  var indexes = S.ui.photoIndexes || {};
+  var index = Number(indexes[carouselId]) || 0;
+  index = ((index % photos.length) + photos.length) % photos.length;
+  var photo = photos[index];
+  var count = photos.length;
+
+  return `<div class="${cls("detail-hero", "photo-carousel", small && "small")}"
+      role="region" aria-roledescription="carousel"
+      aria-label="${english ? "Photos of " : "Φωτογραφίες για "}${esc(destination.name)}"
+      data-photo-carousel="${esc(carouselId)}" data-destination-id="${esc(destination.id)}"
+      tabindex="0">
+      <img src="${esc(assetUrl(photo.image))}"
+        alt="${english ? "Photo " : "Φωτογραφία "}${index + 1} ${english ? "of" : "από"} ${count} — ${esc(
+          destination.name
+        )}" draggable="false">
+      ${
+        count > 1
+          ? `<button type="button" class="photo-nav previous" data-action="photoPrevious"
+              data-carousel-id="${esc(carouselId)}" data-destination-id="${esc(destination.id)}"
+              aria-label="${english ? "Previous photo" : "Προηγούμενη φωτογραφία"}">
+              ${svgIcon("back", 18)}
+            </button>
+            <button type="button" class="photo-nav next" data-action="photoNext"
+              data-carousel-id="${esc(carouselId)}" data-destination-id="${esc(destination.id)}"
+              aria-label="${english ? "Next photo" : "Επόμενη φωτογραφία"}">
+              ${svgIcon("back", 18)}
+            </button>
+            <span class="photo-count" aria-live="polite">${index + 1} / ${count}</span>
+            <div class="photo-dots" role="group" aria-label="${
+              english ? "Choose a photo" : "Επίλεξε φωτογραφία"
+            }">
+              ${photos
+                .map(function (_, photoIndex) {
+                  return `<button type="button" class="${cls(
+                    "photo-dot",
+                    photoIndex === index && "active"
+                  )}" data-action="photoGoTo" data-index="${photoIndex}"
+                    data-carousel-id="${esc(carouselId)}"
+                    data-destination-id="${esc(destination.id)}"
+                    aria-label="${english ? "Show photo " : "Εμφάνιση φωτογραφίας "}${
+                      photoIndex + 1
+                    }" aria-pressed="${photoIndex === index}"></button>`;
+                })
+                .join("")}
+            </div>`
+          : ""
+      }
+      ${photo.credit ? `<div class="photo-credit">
+        <a href="${esc(photo.sourceUrl)}" target="_blank" rel="noopener noreferrer">
+          ${english ? "Photo by " : "Φωτογραφία: "}${esc(photo.credit)}
+        </a>
+        · ${
+          photo.licenseUrl
+            ? `<a href="${esc(photo.licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(
+                photo.license
+              )}</a>`
+            : `<span>${esc(photo.license)}</span>`
+        }
+      </div>` : ""}
+      ${overlay || ""}
+    </div>`;
+}
+
 function destinationScreen(id) {
   var d = getDestination(id);
   if (!d) {
@@ -1193,9 +1511,22 @@ function destinationScreen(id) {
   var stats = [
     { icon: icon("sliders"), label: "Δυσκολία", value: d.difficulty },
     { icon: icon("clock"), label: "Διάρκεια", value: d.hours + " ώρες" },
-    { icon: svgIcon("route", 16), label: "Απόσταση", value: d.distanceKm + " km" },
-    { icon: svgIcon("elevation", 16), label: "Υψομετρική", value: d.elevation + " m" }
-  ];
+    {
+      icon: svgIcon("route", 16),
+      label: "Απόσταση",
+      value: d.distanceKm == null
+        ? null
+        : (d.distanceApproximate ? "≈ " : "") + d.distanceKm + " km",
+      route: true
+    },
+    {
+      icon: svgIcon("elevation", 16),
+      label: "Υψομετρική",
+      value: d.elevation == null ? null : d.elevation + " m"
+    }
+  ].filter(function (stat) {
+    return stat.value != null;
+  });
 
   return `<main class="paper-page">
       <div class="home-layout detail-layout">
@@ -1208,16 +1539,18 @@ function destinationScreen(id) {
           ${favoriteButton(d.id, "favorite bar")}
         </header>
 
-        <div class="detail-hero">
-          <img src="${esc(assetUrl(d.image))}" alt="${esc(d.name)}">
-          ${
-            now
-              ? `<span class="${cls("weather", now.rainy && "rainy")}">
-                  ${weatherIcon(now.code, 14)}Τώρα ${now.temp}° · ${esc(now.label)}
-                </span>`
-              : ""
-          }
-        </div>
+        ${photoCarousel(
+          d,
+          "destination-" + d.id,
+          false,
+          now
+            ? `<span class="${cls("weather", now.rainy && "rainy")}">
+                ${weatherIcon(now.code, 14)}${S.language === "en" ? "Now" : "Τώρα"} ${now.temp}° · ${esc(
+                  now.label
+                )}
+              </span>`
+            : ""
+        )}
 
         <section class="detail-intro">
           <div class="tags">
@@ -1236,10 +1569,17 @@ function destinationScreen(id) {
         <div class="stat-grid">
           ${stats
             .map(function (s) {
-              return `<div>${s.icon}<small>${esc(s.label)}</small><b>${esc(s.value)}</b></div>`;
+              return `<div>${s.icon}<small>${esc(s.label)}</small>${
+                s.route && d.route
+                  ? distanceRouteButton(d)
+                  : `<b>${esc(s.value)}</b>`
+              }</div>`;
             })
             .join("")}
         </div>
+
+        ${weatherWarning(now)}
+        ${clothingAdvice(now)}
 
         <section class="panel">
           <h2>Πρόγνωση 7 ημερών</h2>
@@ -1306,6 +1646,8 @@ function destinationScreen(id) {
           <div class="privacy-note">${icon("shield")}<span>${esc(d.tip)}</span></div>
         </section>
 
+        ${destinationReviewsSection(d)}
+
         <section class="detail-trips">
           <div class="section-title">
             <h2>Ομαδικές εκδρομές</h2>
@@ -1327,6 +1669,134 @@ function destinationScreen(id) {
         </section>
       </div>
     </main>`;
+}
+
+function destinationReviewsSection(destination) {
+  var english = S.language === "en";
+  var reviews = S.reviewsByDestination[destination.id] || [];
+  var reviewCards = reviews
+    .map(function (review) {
+      var date = new Date(review.createdAt);
+      var dateLabel = Number.isNaN(date.getTime())
+        ? ""
+        : date.toLocaleDateString(english ? "en-GB" : "el-GR", {
+            year: "numeric",
+            month: "short",
+            day: "numeric"
+          });
+      var photo =
+        typeof review.photo === "string" && review.photo.startsWith("data:image/jpeg;base64,")
+          ? `<img class="review-photo" src="${esc(review.photo)}" alt="${
+              english ? "Photo shared in a review" : "Φωτογραφία σε αξιολόγηση"
+            }" loading="lazy">`
+          : "";
+      var rating = Number(review.rating);
+      var ratingDisplay =
+        Number.isInteger(rating) && rating >= 1 && rating <= 5
+          ? `<div class="review-rating-display" role="img" aria-label="${
+              english
+                ? `${rating} out of 5 stars`
+                : `${rating} από 5 αστέρια`
+            }">${[1, 2, 3, 4, 5]
+              .map(function (star) {
+                return `<span class="${star <= rating ? "filled" : ""}" aria-hidden="true">★</span>`;
+              })
+              .join("")}</div>`
+          : "";
+      var actions = canManageDestinationReview(review)
+        ? `<div class="review-actions">
+            ${
+              photo
+                ? `<button type="button" class="review-action" data-action="deleteReviewPhoto"
+                    data-id="${esc(review.id)}" data-destination-id="${esc(destination.id)}">${
+                      english ? "Remove photo" : "Αφαίρεση φωτογραφίας"
+                    }</button>`
+                : ""
+            }
+            <button type="button" class="review-action danger" data-action="deleteReview"
+              data-id="${esc(review.id)}" data-destination-id="${esc(destination.id)}">${
+                english ? "Delete review" : "Διαγραφή κριτικής"
+              }</button>
+          </div>`
+        : "";
+
+      return `<article class="review-card">
+          <div class="review-meta">
+            <b>${esc(review.author || (english ? "Guest" : "Επισκέπτης"))}</b>
+            ${dateLabel ? `<time datetime="${esc(review.createdAt)}">${esc(dateLabel)}</time>` : ""}
+          </div>
+          ${ratingDisplay}
+          ${review.text ? `<p>${esc(review.text)}</p>` : ""}
+          ${photo}
+          ${actions}
+        </article>`;
+    })
+    .join("");
+
+  return `<section class="panel reviews-panel" aria-labelledby="destination-reviews-title">
+      <div>
+        <div class="section-title">
+          <h2 id="destination-reviews-title">${english ? "Reviews" : "Κριτικές"}</h2>
+          <span class="muted-text">${reviews.length}</span>
+        </div>
+        <p class="reviews-intro">${
+          english
+            ? "Share your experience, a comment, or a photo from this place."
+            : "Μοιράσου την εμπειρία σου, ένα σχόλιο ή μια φωτογραφία από αυτό το μέρος."
+        }</p>
+      </div>
+      ${
+        reviewCards
+          ? `<div class="review-list">${reviewCards}</div>`
+          : `<p class="reviews-empty">${
+              english
+                ? "No reviews yet. Be the first to share your experience."
+                : "Δεν υπάρχουν ακόμα κριτικές. Μοιράσου πρώτος/η την εμπειρία σου."
+            }</p>`
+      }
+      <form class="review-form" data-action="submitReview" data-destination-id="${esc(
+        destination.id
+      )}">
+        <fieldset class="review-field review-rating-field">
+          <legend>${english ? "Your rating" : "Η βαθμολογία σου"}</legend>
+          <div class="rating-stars" role="radiogroup" aria-label="${
+            english ? "Choose a rating from 1 to 5 stars" : "Επίλεξε βαθμολογία από 1 έως 5 αστέρια"
+          }">
+            ${[5, 4, 3, 2, 1]
+              .map(function (rating) {
+                var inputId = "review-rating-" + destination.id + "-" + rating;
+                return `<input type="radio" id="${esc(inputId)}" name="reviewRating"
+                    value="${rating}" aria-label="${
+                      english ? `${rating} out of 5 stars` : `${rating} από 5 αστέρια`
+                    }">
+                  <label for="${esc(inputId)}" title="${
+                    english ? `${rating} stars` : `${rating} αστέρια`
+                  }" aria-hidden="true">★</label>`;
+              })
+              .join("")}
+          </div>
+        </fieldset>
+        <label class="review-field">
+          <span>${english ? "Your comment" : "Το σχόλιό σου"}</span>
+          <textarea data-field="reviewText" rows="3" maxlength="1000" placeholder="${
+            english ? "What should other visitors know?" : "Τι θα ήθελες να γνωρίζουν οι άλλοι;"
+          }"></textarea>
+        </label>
+        <label class="review-field">
+          <span>${english ? "Add a photo (optional)" : "Πρόσθεσε φωτογραφία (προαιρετικά)"}</span>
+          <input class="review-file" type="file" data-field="reviewPhoto" accept="image/*">
+          <small>${
+            english
+              ? "Images are resized before saving. Reviews are stored in this browser on this device."
+              : "Οι εικόνες μικραίνουν πριν αποθηκευτούν. Οι κριτικές αποθηκεύονται σε αυτόν τον browser και τη συσκευή."
+          }</small>
+        </label>
+        <p class="review-error" role="alert" aria-live="polite">${esc(S.ui.reviewError || "")}</p>
+        <button class="button button-dark" type="submit">${
+          english ? "Post review" : "Δημοσίευση κριτικής"
+        }</button>
+      </form>
+    </section>`;
 }
 
 /* --------------------------------------------------------------------------
@@ -1413,9 +1883,17 @@ function tripDetailScreen(id) {
   var m = me();
   var joined = isParticipant(trip);
   var organizer = isOrganizer(trip);
-  var spots = trip.maxPeople - trip.participants.length;
   var past = trip.date < todayISO();
   var weather = weatherOf(d.id, trip.date);
+  var startCoordinates = trip.startCoordinates
+    ? parseCoordinates(trip.startCoordinates.lat + ", " + trip.startCoordinates.lon)
+    : null;
+  startCoordinates = startCoordinates || parseCoordinates(trip.meetingPoint);
+  var meetingPointQuery = trip.meetingPoint + ", " + d.name + ", " + d.area + ", Greece";
+  var meetingPointMapUrl = startCoordinates
+    ? "https://www.google.com/maps/dir/?api=1&destination=" +
+      encodeURIComponent(startCoordinates.lat + "," + startCoordinates.lon)
+    : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(meetingPointQuery);
 
   var actions;
   if (past) {
@@ -1436,13 +1914,8 @@ function tripDetailScreen(id) {
     actions = `<button class="button button-outline-dark" data-action="leaveTrip"
         data-id="${esc(trip.id)}">Αποχώρηση από την ομάδα</button>`;
   } else {
-    actions = `<button class="button button-dark" data-action="joinTrip" data-id="${esc(trip.id)}"
-        ${spots <= 0 ? "disabled" : ""}>
-        ${
-          spots <= 0
-            ? "Η ομάδα είναι πλήρης"
-            : "Συμμετοχή · " + spots + " " + (spots === 1 ? "θέση" : "θέσεις")
-        }
+    actions = `<button class="button button-dark" data-action="joinTrip" data-id="${esc(trip.id)}">
+        ${S.language === "en" ? "Join the trip" : "Συμμετοχή στην εκδρομή"}
       </button>`;
   }
 
@@ -1477,10 +1950,13 @@ function tripDetailScreen(id) {
           <span class="back-placeholder"></span>
         </header>
 
-        <button class="detail-hero small" data-action="openDestination" data-id="${esc(d.id)}">
-          <img src="${esc(assetUrl(d.image))}" alt="${esc(d.name)}">
-          <span class="weather">Δες τον προορισμό</span>
-        </button>
+        ${photoCarousel(
+          d,
+          "trip-" + trip.id,
+          true,
+          `<button type="button" class="weather photo-open-destination" data-action="openDestination"
+            data-id="${esc(d.id)}">${S.language === "en" ? "View destination" : "Δες τον προορισμό"}</button>`
+        )}
 
         <section class="detail-intro">
           <span class="trip-date">${esc(relativeDay(trip.date))}</span>
@@ -1501,32 +1977,41 @@ function tripDetailScreen(id) {
             <span>
               <b>${esc(trip.meetingPoint)}</b>
               <small>${esc(d.area)}</small>
+              <a class="meeting-map-link" href="${esc(meetingPointMapUrl)}"
+                target="_blank" rel="noopener noreferrer">
+                ${svgIcon("pin", 14)}${
+                  startCoordinates
+                    ? S.language === "en"
+                      ? "Navigate to exact GPS pin in Google Maps"
+                      : "Πλοήγηση στο ακριβές GPS σημείο στους Χάρτες Google"
+                    : S.language === "en"
+                      ? "Open starting place in Google Maps"
+                      : "Άνοιγμα σημείου εκκίνησης στους Χάρτες Google"
+                }
+              </a>
             </span>
           </div>
-          <div>
-            ${weather ? weatherIcon(weather.code, 18) : svgIcon("warning", 18)}
+          <div class="trip-route-row">
+            ${svgIcon("route", 18)}
             <span>
-              <b>${
-                weather ? weather.temp + "° · " + esc(weather.label) : "Πρόγνωση σύντομα"
-              }</b>
-              <small>${
-                weather
-                  ? weather.rain + "% πιθανότητα βροχής" + (weather.rainy ? " — πάρε αδιάβροχο" : "")
-                  : daysUntil(trip.date) > 13
-                    ? "Θα εμφανιστεί πιο κοντά στην ημερομηνία."
-                    : "Φόρτωση πρόγνωσης…"
-              }</small>
+              <b>${S.language === "en" ? "Distance and walking route" : "Απόσταση και πεζοπορική διαδρομή"}</b>
+              ${d.route ? distanceRouteButton(d) : `<small>${S.language === "en" ? "Route unavailable" : "Η διαδρομή δεν είναι διαθέσιμη"}</small>`}
             </span>
           </div>
         </section>
 
+        ${tripWeatherSummary(weather, trip.date, false)}
+        ${weatherWarning(weather)}
+        ${clothingAdvice(weather)}
+
         <section class="panel">
           <div class="section-title">
             <h2>Συμμετέχοντες</h2>
-            <span class="muted-text">${trip.participants.length}/${trip.maxPeople}</span>
-          </div>
-          <div class="capacity">
-            <i style="width: ${(trip.participants.length / trip.maxPeople) * 100}%"></i>
+            <span class="muted-text">${
+              S.language === "en"
+                ? trip.participants.length + " participants"
+                : trip.participants.length + " συμμετέχοντες"
+            }</span>
           </div>
           <ul class="people">
             ${trip.participants
@@ -1564,7 +2049,7 @@ function createTripDraft(destinationId) {
       date: addDays(7),
       time: "09:00",
       meetingPoint: "",
-      maxPeople: 8,
+      startCoordinates: null,
       description: ""
     };
   }
@@ -1577,7 +2062,12 @@ function createTripScreen(destinationId) {
   var errors = S.ui.submitted
     ? {
         date: t.date < todayISO() ? "Διάλεξε μελλοντική ημερομηνία." : "",
-        meetingPoint: t.meetingPoint.trim().length < 3 ? "Γράψε σημείο συνάντησης." : ""
+        meetingPoint:
+          t.meetingPoint.trim().length < 3
+            ? S.language === "en"
+              ? "Enter the exact starting point."
+              : "Γράψε το ακριβές σημείο εκκίνησης."
+            : ""
       }
     : {};
 
@@ -1633,33 +2123,44 @@ function createTripScreen(destinationId) {
                 </div>`
               : ""
           }
+          ${clothingAdvice(weather)}
 
-          <label class="${cls("field", errors.meetingPoint && "has-error")}">
-            <span>Σημείο συνάντησης</span>
+          <div class="${cls("field", errors.meetingPoint && "has-error")}">
+            <label class="meeting-point-label" for="meeting-point">${
+              S.language === "en" ? "Exact starting point" : "Ακριβές σημείο εκκίνησης"
+            }</label>
             <div class="input-shell">
               ${svgIcon("pin", 20)}
-              <input value="${esc(t.meetingPoint)}" data-field="meetingPoint"
-                placeholder="π.χ. Κεντρική πλατεία">
+              <input id="meeting-point" value="${esc(t.meetingPoint)}" data-field="meetingPoint"
+                placeholder="${
+                  S.language === "en"
+                    ? "e.g. trail entrance, street address, or coordinates"
+                    : "π.χ. είσοδος μονοπατιού, διεύθυνση ή συντεταγμένες"
+                }">
+            </div>
+            <div class="meeting-point-actions">
+              <button class="meeting-location-button" type="button" data-action="useMeetingLocation">
+                ${svgIcon("pin", 16)}
+                ${S.language === "en" ? "Use my current location" : "Χρήση της τρέχουσας τοποθεσίας μου"}
+              </button>
+              <small>${
+                S.language === "en"
+                  ? "Use GPS to save exact coordinates; attendees can navigate straight to the pin in Google Maps."
+                  : "Χρησιμοποίησε GPS για ακριβείς συντεταγμένες· οι συμμετέχοντες θα πλοηγούνται κατευθείαν στο σημείο στους Χάρτες Google."
+              }</small>
             </div>
             ${
               errors.meetingPoint
                 ? `<small class="error">${esc(errors.meetingPoint)}</small>`
                 : ""
             }
-          </label>
-
-          <div class="field">
-            <span>Μέγιστος αριθμός ατόμων</span>
-            <div class="stepper">
-              <button type="button" data-action="stepPeople" data-step="-1" aria-label="Λιγότερα">
-                −
-              </button>
-              <b>${t.maxPeople}</b>
-              <button type="button" data-action="stepPeople" data-step="1" aria-label="Περισσότερα">
-                +
-              </button>
-            </div>
           </div>
+
+          <p class="unlimited-note">${
+            S.language === "en"
+              ? "No attendee limit — everyone is welcome."
+              : "Χωρίς όριο συμμετεχόντων — όλοι είναι ευπρόσδεκτοι."
+          }</p>
 
           <label class="field">
             <span>Περιγραφή</span>

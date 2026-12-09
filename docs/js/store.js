@@ -41,6 +41,7 @@ var S = {
   locationStatus: null,
   locationRequestId: 0,
   favoritesByUser: storageGet("treko:favorites", {}),
+  reviewsByDestination: storageGet("treko:reviews", {}) || {},
   trips: storageGet("treko:trips", null) || seedTrips(),
   filters: JSON.parse(JSON.stringify(DEFAULT_FILTERS)),
   stack: [{ name: "welcome" }],
@@ -60,8 +61,10 @@ function resetUi() {
     confirmCancel: false,
     submitted: false,
     formError: null,
+    reviewError: null,
     onboarding: null,
-    createTrip: null
+    createTrip: null,
+    photoIndexes: {}
   };
 }
 resetUi();
@@ -227,7 +230,7 @@ function login(email, password) {
       if (sameEmail(u.email, email) && u.email !== GUEST) found = u;
     });
     if (!found || found.passwordHash !== passwordHash) {
-      return "Λάθος email ή κωδικός πρόσβασης.";
+      return "Μη έγκυρο email ή κωδικός πρόσβασης.";
     }
     S.session = found.email;
     resetTo(found.onboarded ? { name: "home" } : { name: "onboarding" });
@@ -288,6 +291,77 @@ function toggleFavorite(id) {
   showToast(has ? "Αφαιρέθηκε από τα αγαπημένα" : "Προστέθηκε στα αγαπημένα");
 }
 
+function addDestinationReview(destinationId, text, photo, rating) {
+  var user = currentUser();
+  if (!user) return false;
+
+  var next = Object.assign({}, S.reviewsByDestination);
+  var reviews = (next[destinationId] || []).slice();
+  reviews.unshift({
+    id: "review-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+    author: isGuest() ? (S.language === "en" ? "Guest" : "Επισκέπτης") : user.name,
+    authorEmail: user.email,
+    text: text.trim(),
+    photo: photo || "",
+    rating: rating,
+    createdAt: new Date().toISOString()
+  });
+  next[destinationId] = reviews;
+
+  return saveDestinationReviews(next);
+}
+
+function canManageDestinationReview(review) {
+  var user = currentUser();
+  if (!user || !review) return false;
+  if (review.authorEmail) return sameEmail(review.authorEmail, user.email);
+  return (
+    review.author === user.name ||
+    (isGuest() && (review.author === "Guest" || review.author === "Επισκέπτης"))
+  );
+}
+
+function saveDestinationReviews(reviewsByDestination) {
+  try {
+    localStorage.setItem("treko:reviews", JSON.stringify(reviewsByDestination));
+  } catch (error) {
+    return false;
+  }
+  S.reviewsByDestination = reviewsByDestination;
+  return true;
+}
+
+function deleteDestinationReview(destinationId, reviewId) {
+  var reviews = S.reviewsByDestination[destinationId] || [];
+  var review = reviews.find(function (item) {
+    return item.id === reviewId;
+  });
+  if (!canManageDestinationReview(review)) return false;
+
+  var next = Object.assign({}, S.reviewsByDestination);
+  next[destinationId] = reviews.filter(function (item) {
+    return item.id !== reviewId;
+  });
+  return saveDestinationReviews(next);
+}
+
+function deleteDestinationReviewPhoto(destinationId, reviewId) {
+  var reviews = S.reviewsByDestination[destinationId] || [];
+  var nextReviews = reviews.map(function (item) {
+    if (item.id !== reviewId || !canManageDestinationReview(item)) return item;
+    return Object.assign({}, item, { photo: "" });
+  });
+  if (nextReviews.every(function (item, index) {
+    return item === reviews[index];
+  })) {
+    return false;
+  }
+
+  var next = Object.assign({}, S.reviewsByDestination);
+  next[destinationId] = nextReviews;
+  return saveDestinationReviews(next);
+}
+
 /* --------------------------------------------------------------------------
    ΕΚΔΡΟΜΕΣ
    -------------------------------------------------------------------------- */
@@ -320,7 +394,7 @@ function joinTrip(id) {
   if (!requireAccount("Για να συμμετέχεις σε ομαδική εκδρομή χρειάζεσαι λογαριασμό.")) return;
   var m = me();
   S.trips = S.trips.map(function (t) {
-    if (t.id === id && t.participants.length < t.maxPeople && !isParticipant(t)) {
+    if (t.id === id && !isParticipant(t)) {
       var copy = Object.assign({}, t);
       copy.participants = t.participants.concat([m]);
       return copy;

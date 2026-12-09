@@ -8,6 +8,7 @@ var ENGLISH_TRANSLATIONS = {
   "Συνέχεια χωρίς λογαριασμό": "Continue without an account",
   "Χρειάζεσαι λογαριασμό": "An account is required",
   "Γλώσσα": "Language",
+  "Κύριο μενού": "Main menu",
   "Έχω λογαριασμό — Σύνδεση": "I have an account — Sign in",
   "Για να οργανώσεις ομαδική εκδρομή χρειάζεσαι λογαριασμό.":
     "You need an account to organize a group trip.",
@@ -44,11 +45,12 @@ var ENGLISH_TRANSLATIONS = {
   "Ναι, ακύρωση": "Yes, cancel",
   "Ακύρωση εκδρομής": "Cancel trip",
   "Αποχώρηση από την ομάδα": "Leave group",
-  "Η ομάδα είναι πλήρης": "The group is full",
   "Πες ένα γεια στην ομάδα!": "Say hello to the group!",
   "Η συνομιλία είναι διαθέσιμη μόνο στα μέλη της ομάδας.":
     "Chat is only available to group members.",
   "Δες τον προορισμό": "View destination",
+  "Όλες": "All",
+  "Καθαρισμός": "Clear",
   "Συνομιλία ομάδας": "Group chat",
   "Νέα ομαδική εκδρομή": "New group trip",
   "Οργάνωσε και βρες παρέα": "Organize a trip and find company",
@@ -89,6 +91,22 @@ var ENGLISH_TRANSLATIONS = {
   "προορισμοί": "destinations",
   "Δεν βρέθηκε κάτι": "Nothing found",
   "Δοκίμασε άλλη λέξη ή λιγότερα φίλτρα.": "Try another search or fewer filters.",
+  "Δεν βρέθηκαν προορισμοί": "No destinations found",
+  "Αλλάξτε τις προτιμήσεις ή τη δραστηριότητα για να δείτε περισσότερες προτάσεις.":
+    "Change your preferences or activity to see more suggestions.",
+  "Δοκίμασε άλλη δραστηριότητα.": "Try another activity.",
+  "Οι αποστάσεις είναι σε ευθεία γραμμή, όχι οδικές.":
+    "Distances are straight-line estimates, not road distances.",
+  "Δεν υπάρχουν κοντινοί προορισμοί με αυτά τα φίλτρα":
+    "No nearby destinations match your filters",
+  "Αφαίρεσε κάποιο φίλτρο για να δεις κοντινούς προορισμούς.":
+    "Try removing a filter to see nearby destinations.",
+  "Δεδομένα τοπωνυμίων: ": "Place-name data: ",
+  "Κοντινές πόλεις και χωριά": "Nearby towns and villages",
+  "Επίλεξε έναν τόπο για να δεις τι υπάρχει κοντά του.":
+    "Choose a place to see what is nearby.",
+  "Οικισμός": "Populated place",
+  "επισκέπτη": "guest",
   "Δεν βρέθηκαν προορισμοί με όλες τις προτιμήσεις σου":
     "No destinations match all your preferences",
   "Αλλάξε τις προτιμήσεις ή τη δραστηριότητα για να δεις περισσότερες προτάσεις.":
@@ -121,12 +139,9 @@ var ENGLISH_TRANSLATIONS = {
   "Αποθήκευση": "Save",
   "Όλα": "All",
   "Λιγότερα": "Show less",
-  "Πλήρης": "Full",
   "Διοργανωτής": "Organizer",
   "Συμμετέχεις": "You're going",
-  "θέσεις": "spots",
-  "θέση": "spot",
-  "Συμμετοχή · ": "Join · ",
+  "Ανοιχτή συμμετοχή": "Open to join",
   "Διαθέσιμες": "available",
   "διαθέσιμες": "available",
   "Εκδρομή": "Trip",
@@ -158,14 +173,17 @@ var ENGLISH_TRANSLATIONS = {
   "Πόση ώρα θέλεις να περπατάς;": "How long would you like to walk?",
   "Η συνολική διάρκεια της πεζοπορίας, μαζί με τις στάσεις.": "Total hiking time, including breaks.",
   "Με ποιον ανεβαίνεις στο βουνό;": "Who do you want to hike with?",
-  "Αν σου αρέσει η παρέα, θα σου προτείνουμε ομαδικές πεζοπορίες με ελεύθερες θέσεις.":
-    "If you enjoy company, we'll recommend group hikes with available spots.",
+  "Αν σου αρέσει η παρέα, θα σου προτείνουμε ομαδικές πεζοπορίες όπου μπορείς να συμμετέχεις.":
+    "If you enjoy company, we'll recommend group hikes you can join.",
   "Λίγες ώρες": "A few hours",
   "Μισή μέρα": "Half day",
   "Ολόκληρη μέρα": "Full day",
   "Εύκολη": "Easy",
   "Μέτρια": "Moderate",
   "Δύσκολη": "Difficult",
+  "εύκολη": "easy",
+  "μέτρια": "moderate",
+  "δύσκολη": "difficult",
   "Ομαλά μονοπάτια, μικρή υψομετρική, ιδανικό για αρχάριους":
     "Gentle trails with little elevation gain, ideal for beginners",
   "Ανηφόρες και κατηφόρες, έως ~800 m υψομετρική":
@@ -204,8 +222,13 @@ var ENGLISH_TRANSLATIONS = {
   "Συνάντηση στις ": "Meeting at ",
   "Πρόγνωση:": "Forecast:",
   "Πρόγνωση σύντομα": "Forecast coming soon",
+  " βροχή": " rain",
   " πιθανότητα βροχής": " chance of rain",
+  " πιθανότητα βροχής την ": " chance of rain on ",
   " — πάρε αδιάβροχο": " — bring rain gear",
+  "Πάρε αδιάβροχο.": "Bring rain gear.",
+  "χλμ. μακριά": "km away",
+  "χλμ. από ": "km from ",
   "Θα εμφανιστεί πιο κοντά στην ημερομηνία.": "It will appear closer to the date.",
   "ώρα": "hour",
   " ώρες": " hours",
@@ -221,6 +244,10 @@ var ENGLISH_TRANSLATIONS = {
   "Περισσότερα": "More",
   "Διάλεξε μελλοντική ημερομηνία.": "Choose a future date.",
   "Γράψε σημείο συνάντησης.": "Enter a meeting point.",
+  "Γράψε το ακριβές σημείο εκκίνησης.": "Enter the exact starting point.",
+  "Διαδρομή, ρυθμός, τι να φέρουν οι συμμετέχοντες…":
+    "Route, pace, and what participants should bring…",
+  "π.χ. Μαρία Κ.": "e.g. Maria K.",
   "Προορισμός": "Destination",
   "Ημερομηνία": "Date",
   "Ώρα": "Time",
@@ -246,7 +273,7 @@ var ENGLISH_TRANSLATIONS = {
   "Συμπλήρωσε email και κωδικό πρόσβασης.": "Enter your email and password.",
   "Ομαδική εξόρμηση — έλα να γνωριστούμε!": "Group outing — come meet everyone!",
   "Υπάρχει ήδη λογαριασμός με αυτό το email.": "An account with this email already exists.",
-  "Λάθος email ή κωδικός πρόσβασης.": "Incorrect email or password.",
+  "Μη έγκυρο email ή κωδικός πρόσβασης.": "Invalid email or password.",
   "Αφαιρέθηκε από τα αγαπημένα": "Removed from favorites",
   "Προστέθηκε στα αγαπημένα": "Added to favorites",
   "Μπήκες στην ομάδα! Τα λέμε στην εκδρομή.": "You've joined the group! See you on the trip.",
@@ -265,7 +292,7 @@ var ENGLISH_TRANSLATIONS = {
   "Σου αρέσουν: ": "You like: ",
   "Πεζοπορία στο επίπεδό σου: ": "Hiking at your level: ",
   "Διάρκεια όπως τη θέλεις: ": "Duration just the way you like it: ",
-  "Υπάρχει ομαδική εκδρομή με ελεύθερες θέσεις.": "A group trip has open spots.",
+  "Υπάρχει ομαδική εκδρομή στον προορισμό.": "There's a group trip at this destination.",
   "Καλή επιλογή για εξόρμηση με φίλους.": "A good choice for an outing with friends.",
   "Καλή επιλογή για ατομική εξόρμηση.": "A good choice for a solo outing.",
   "Καλός καιρός στο βουνό: ": "Good mountain weather: ",
@@ -276,6 +303,7 @@ var ENGLISH_TRANSLATIONS = {
   "Λιμνοθάλασσα Μπάλου": "Balos Lagoon",
   "Μονεμβασιά": "Monemvasia",
   "Ναός Ποσειδώνα": "Temple of Poseidon",
+  "Ακρωτήριο Σούνιο – Ναός Ποσειδώνα": "Cape Sounion – Temple of Poseidon",
   "Μονοπάτια Πηλίου": "Pelion Trails",
   "Φαράγγι του Λούσιου": "Lousios Gorge",
   "Όλυμπος – Καταφύγιο Α": "Mount Olympus – Refuge A",
@@ -322,8 +350,8 @@ var ENGLISH_TRANSLATIONS = {
   "Καλντερίμια Κάτω Πόλης": "Lower Town cobbled lanes",
   "Θέα από την Άνω Πόλη": "Views from the Upper Town",
   "Ηλιοβασίλεμα": "Sunset",
-  "Παραλία Σουνίου": "Sounion Beach",
-  "Παραλιακή διαδρομή από Αθήνα": "Coastal route from Athens",
+  "Ακρωτήριο Σουνίου": "Cape Sounion",
+  "Θέα στο Αιγαίο": "Aegean Sea views",
   "Καλντερίμι Μακρινίτσας": "Makrinitsa cobbled path",
   "Πλατεία Πορταριάς": "Portaria Square",
   "Θέα στον Βόλο": "Views of Volos",
@@ -348,8 +376,8 @@ var ENGLISH_TRANSLATIONS = {
     "Turquoise shallows and pink sand on the Gramvousa peninsula, with a short descent from the parking area.",
   "Μεσαιωνική καστροπολιτεία πάνω σε βράχο στη θάλασσα. Περπάτησε στα καλντερίμια και ανέβα στην Άνω Πόλη.":
     "A medieval castle town on a sea rock. Walk the cobbled lanes and climb to the Upper Town.",
-  "Ο αρχαίος ναός στο νοτιότερο άκρο της Αττικής, με ένα από τα πιο όμορφα ηλιοβασιλέματα του Αιγαίου.":
-    "An ancient temple at the southernmost tip of Attica, with one of the Aegean's most beautiful sunsets.",
+  "Ο αρχαιολογικός χώρος του Σουνίου περιλαμβάνει τον ναό του Ποσειδώνα, σε ακρωτήριο με θέα στο Αιγαίο. Είναι πολιτιστική επίσκεψη με σύντομο περίπατο στον χώρο, όχι σηματοδοτημένη πεζοπορική διαδρομή.":
+    "The Sounion archaeological site includes the Temple of Poseidon on a headland overlooking the Aegean Sea. It is a cultural visit with a short walk around the site, not a waymarked hiking trail.",
   "Πλακόστρωτα μονοπάτια μέσα σε καστανιές και πλατάνια, που ενώνουν πέτρινα χωριά με θέα στον Παγασητικό.":
     "Cobblestone trails through chestnut and plane trees, connecting stone villages with views of the Pagasetic Gulf.",
   "Μέρος του Menalon Trail: ποτάμι, μοναστήρια σκαρφαλωμένα στα βράχια και πυκνή βλάστηση.":
@@ -370,8 +398,8 @@ var ENGLISH_TRANSLATIONS = {
     "Go early for a quieter visit and bring water — there is no shade.",
   "Φόρα παπούτσια με καλή πρόσφυση — τα καλντερίμια γλιστρούν.":
     "Wear shoes with good grip — the cobbled lanes can be slippery.",
-  "Φτάσε μία ώρα πριν τη δύση — ο χώρος κλείνει με το ηλιοβασίλεμα.":
-    "Arrive an hour before sunset — the site closes at sunset.",
+  "Το ωράριο λειτουργίας αλλάζει ανά εποχή. Έλεγξε την επίσημη ενημέρωση πριν την επίσκεψη, ειδικά αν σχεδιάζεις να δεις το ηλιοβασίλεμα.":
+    "Opening hours vary by season. Check the official information before your visit, especially if you plan to watch the sunset.",
   "Το φθινόπωρο τα χρώματα του δάσους είναι εντυπωσιακά.":
     "The forest colors are spectacular in autumn.",
   "Το μονοπάτι είναι σηματοδοτημένο — ακολούθησε τα σήματα Menalon Trail.":
@@ -382,7 +410,9 @@ var ENGLISH_TRANSLATIONS = {
     "The sea can be rough in a north wind — choose a calm day.",
   "Πλατεία Μονοδενδρίου": "Monodendri Square",
   "Κεντρική πλατεία Καστρακίου": "Kastraki Central Square",
-  "Είσοδος αρχαιολογικού χώρου": "Archaeological site entrance",
+  "Είσοδος αρχαιολογικού χώρου Σουνίου": "Sounion archaeological site entrance",
+  "Απογευματινή επίσκεψη στον αρχαιολογικό χώρο για τον ναό και τη θέα στο Αιγαίο.":
+    "An afternoon visit to the archaeological site for the temple and views of the Aegean Sea.",
   "Δημητσάνα, πλατεία": "Dimitsana Square",
   "Πάρκινγκ Πριονίων": "Prionia parking lot",
   "Διάσχιση από Μονοδένδρι προς Πάπιγκο με στάση στις πηγές του Βοϊδομάτη.":

@@ -22,8 +22,8 @@ function loadForecasts(onDone) {
     DESTINATIONS.map(function (d) {
       return d.lon;
     }).join(",") +
-    "&current=temperature_2m,weather_code" +
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+    "&current=temperature_2m,weather_code,wind_speed_10m" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max" +
     "&timezone=Europe%2FAthens&forecast_days=14";
 
   fetch("https://api.open-meteo.com/v1/forecast?" + params)
@@ -40,13 +40,15 @@ function loadForecasts(onDone) {
         result[dest.id] = {
           temp: Math.round(loc.current.temperature_2m),
           code: loc.current.weather_code,
+          wind: Math.round(loc.current.wind_speed_10m || 0),
           daily: loc.daily.time.map(function (date, i) {
             return {
               date: date,
               code: loc.daily.weather_code[i],
               max: Math.round(loc.daily.temperature_2m_max[i]),
               min: Math.round(loc.daily.temperature_2m_min[i]),
-              rain: loc.daily.precipitation_probability_max[i] || 0
+              rain: loc.daily.precipitation_probability_max[i] || 0,
+              wind: Math.round(loc.daily.wind_speed_10m_max[i] || 0)
             };
           })
         };
@@ -81,8 +83,19 @@ var WEATHER_LABELS = {
   storm: "Καταιγίδα"
 };
 
+var WEATHER_LABELS_EN = {
+  sun: "Sunny",
+  partly: "Partly cloudy",
+  cloud: "Cloudy",
+  fog: "Fog",
+  rain: "Rain",
+  snow: "Snow",
+  storm: "Thunderstorm"
+};
+
 function weatherLabel(code) {
-  return WEATHER_LABELS[weatherKind(code)];
+  var labels = S.language === "en" ? WEATHER_LABELS_EN : WEATHER_LABELS;
+  return labels[weatherKind(code)];
 }
 
 function isRainy(code, rain) {
@@ -105,7 +118,10 @@ function weatherFor(forecast, date) {
     return {
       code: day.code,
       temp: day.max,
+      min: day.min,
+      max: day.max,
       rain: day.rain,
+      wind: day.wind,
       label: weatherLabel(day.code),
       rainy: isRainy(day.code, day.rain)
     };
@@ -115,6 +131,7 @@ function weatherFor(forecast, date) {
     code: forecast.code,
     temp: forecast.temp,
     rain: rain,
+    wind: forecast.wind,
     label: weatherLabel(forecast.code),
     rainy: isRainy(forecast.code, rain)
   };

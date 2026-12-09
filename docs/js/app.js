@@ -167,6 +167,17 @@ function closeOverlays() {
   S.authPrompt = null;
 }
 
+function setPhotoCarouselIndex(carouselId, destinationId, index) {
+  var destination = getDestination(destinationId);
+  if (!destination) return;
+  var count = destinationPhotos(destination).length;
+  if (count < 2) return;
+
+  S.ui.photoIndexes = S.ui.photoIndexes || {};
+  S.ui.photoIndexes[carouselId] = ((index % count) + count) % count;
+  render();
+}
+
 document.addEventListener("click", function (event) {
   /* Τα πεδία φόρμας τα χειρίζονται οι listeners input/change */
   if (event.target.closest("input, select, textarea")) return;
@@ -217,6 +228,27 @@ document.addEventListener("click", function (event) {
       return;
     case "openDestination":
       go({ name: "destination", id: id });
+      return;
+    case "photoPrevious":
+      setPhotoCarouselIndex(
+        el.dataset.carouselId,
+        el.dataset.destinationId,
+        (Number(S.ui.photoIndexes && S.ui.photoIndexes[el.dataset.carouselId]) || 0) - 1
+      );
+      return;
+    case "photoNext":
+      setPhotoCarouselIndex(
+        el.dataset.carouselId,
+        el.dataset.destinationId,
+        (Number(S.ui.photoIndexes && S.ui.photoIndexes[el.dataset.carouselId]) || 0) + 1
+      );
+      return;
+    case "photoGoTo":
+      setPhotoCarouselIndex(
+        el.dataset.carouselId,
+        el.dataset.destinationId,
+        Number(el.dataset.index)
+      );
       return;
     case "openTrip":
       go({ name: "trip", id: id });
@@ -301,6 +333,48 @@ document.addEventListener("click", function (event) {
         return;
       }
       requestCurrentLocation();
+      return;
+    }
+    case "useMeetingLocation": {
+      if (!navigator.geolocation) {
+        showToast(
+          S.language === "en"
+            ? "This browser cannot access your location."
+            : "Αυτός ο browser δεν μπορεί να εντοπίσει την τοποθεσία σου."
+        );
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        function (position) {
+          if (route().name !== "createTrip") return;
+          var lat = position.coords.latitude;
+          var lon = position.coords.longitude;
+          createTripDraft().startCoordinates = { lat: lat, lon: lon };
+          createTripDraft().meetingPoint =
+            lat.toFixed(6) + ", " + lon.toFixed(6);
+          showToast(
+            S.language === "en"
+              ? "Exact starting coordinates added."
+              : "Προστέθηκαν οι ακριβείς συντεταγμένες εκκίνησης."
+          );
+        },
+        function (error) {
+          var message =
+            error.code === error.PERMISSION_DENIED
+              ? S.language === "en"
+                ? "Location permission was denied. Enter the starting point manually."
+                : "Δεν δόθηκε άδεια τοποθεσίας. Γράψε το σημείο εκκίνησης χειροκίνητα."
+              : error.code === error.TIMEOUT
+                ? S.language === "en"
+                  ? "Location lookup timed out. Try again or enter the point manually."
+                  : "Ο εντοπισμός άργησε. Δοκίμασε ξανά ή γράψε το σημείο χειροκίνητα."
+                : S.language === "en"
+                  ? "Your location is unavailable. Enter the starting point manually."
+                  : "Η τοποθεσία δεν είναι διαθέσιμη. Γράψε το σημείο εκκίνησης χειροκίνητα.";
+          showToast(message);
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
       return;
     }
     case "clearAllFilters":
@@ -434,23 +508,114 @@ document.addEventListener("click", function (event) {
     case "toggleFavorite":
       toggleFavorite(id);
       return;
+    case "deleteReview":
+      if (
+        !window.confirm(
+          S.language === "en"
+            ? "Delete this review and its photo?"
+            : "Να διαγραφεί αυτή η κριτική και η φωτογραφία της;"
+        )
+      ) {
+        return;
+      }
+      showToast(
+        deleteDestinationReview(el.dataset.destinationId, id)
+          ? S.language === "en"
+            ? "Review deleted."
+            : "Η κριτική διαγράφηκε."
+          : S.language === "en"
+            ? "Could not delete the review. Try again."
+            : "Δεν ήταν δυνατή η διαγραφή. Δοκίμασε ξανά."
+      );
+      return;
+    case "deleteReviewPhoto":
+      if (
+        !window.confirm(
+          S.language === "en"
+            ? "Remove the photo from this review?"
+            : "Να αφαιρεθεί η φωτογραφία από αυτή την κριτική;"
+        )
+      ) {
+        return;
+      }
+      showToast(
+        deleteDestinationReviewPhoto(el.dataset.destinationId, id)
+          ? S.language === "en"
+            ? "Photo removed."
+            : "Η φωτογραφία αφαιρέθηκε."
+          : S.language === "en"
+            ? "Could not remove the photo. Try again."
+            : "Δεν ήταν δυνατή η αφαίρεση. Δοκίμασε ξανά."
+      );
+      return;
     case "resetDemo":
       resetDemo();
       return;
-    case "stepPeople": {
-      var t = createTripDraft();
-      var step = Number(el.dataset.step);
-      t.maxPeople = Math.min(30, Math.max(2, t.maxPeople + step));
-      render();
-      return;
-    }
     default:
       return;
   }
 });
 
+var photoSwipeStart = null;
+document.addEventListener(
+  "touchstart",
+  function (event) {
+    var carousel = event.target.closest("[data-photo-carousel]");
+    var touch = event.changedTouches[0];
+    photoSwipeStart =
+      carousel && touch
+        ? {
+            carouselId: carousel.dataset.photoCarousel,
+            destinationId: carousel.dataset.destinationId,
+            x: touch.clientX
+          }
+        : null;
+  },
+  { passive: true }
+);
+document.addEventListener(
+  "touchend",
+  function (event) {
+    if (!photoSwipeStart) return;
+    var touch = event.changedTouches[0];
+    var carousel = event.target.closest("[data-photo-carousel]");
+    if (!touch || !carousel || carousel.dataset.photoCarousel !== photoSwipeStart.carouselId) {
+      photoSwipeStart = null;
+      return;
+    }
+
+    var distance = touch.clientX - photoSwipeStart.x;
+    if (Math.abs(distance) >= 45) {
+      var index =
+        Number(S.ui.photoIndexes && S.ui.photoIndexes[photoSwipeStart.carouselId]) || 0;
+      setPhotoCarouselIndex(
+        photoSwipeStart.carouselId,
+        photoSwipeStart.destinationId,
+        index + (distance < 0 ? 1 : -1)
+      );
+    }
+    photoSwipeStart = null;
+  },
+  { passive: true }
+);
+document.addEventListener("touchcancel", function () {
+  photoSwipeStart = null;
+});
+
 /* Πληκτρολόγιο: Escape κλείνει τα φύλλα, Enter/Space ενεργοποιεί τις κάρτες */
 document.addEventListener("keydown", function (event) {
+  var carousel = event.target.closest("[data-photo-carousel]");
+  if (carousel && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+    var carouselId = carousel.dataset.photoCarousel;
+    var index = Number(S.ui.photoIndexes && S.ui.photoIndexes[carouselId]) || 0;
+    setPhotoCarouselIndex(
+      carouselId,
+      carousel.dataset.destinationId,
+      index + (event.key === "ArrowRight" ? 1 : -1)
+    );
+    event.preventDefault();
+    return;
+  }
   if (event.key === "Escape") {
     if (S.ui.sheet || S.authPrompt) {
       closeOverlays();
@@ -485,7 +650,9 @@ document.addEventListener("input", function (event) {
 
   /* Τα υπόλοιπα κρατιούνται σιωπηλά — δεν χρειάζεται redraw σε κάθε γράμμα */
   if (field === "meetingPoint" || field === "description") {
-    createTripDraft()[field] = el.value;
+    var tripDraft = createTripDraft();
+    tripDraft[field] = el.value;
+    if (field === "meetingPoint") tripDraft.startCoordinates = null;
     return;
   }
   if (route().name === "signup") {
@@ -535,6 +702,45 @@ function readForm(form) {
   return values;
 }
 
+function encodeReviewPhoto(file) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onerror = function () {
+      reject(new Error("read"));
+    };
+    reader.onload = function () {
+      var image = new Image();
+      image.onerror = function () {
+        reject(new Error("decode"));
+      };
+      image.onload = function () {
+        try {
+          var scale = Math.min(1, 1000 / Math.max(image.naturalWidth, image.naturalHeight));
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          var photo = canvas.toDataURL("image/jpeg", 0.72);
+          if (photo.length > 1200000) {
+            reject(new Error("large"));
+            return;
+          }
+          resolve(photo);
+        } catch (error) {
+          reject(error);
+        }
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function setReviewFormError(form, message) {
+  var error = form.querySelector(".review-error");
+  if (error) error.textContent = message;
+}
+
 document.addEventListener("submit", function (event) {
   var form = event.target.closest("form[data-action]");
   if (!form) return;
@@ -578,7 +784,7 @@ document.addEventListener("submit", function (event) {
     var l = readForm(form);
     S.ui.loginDraft = { email: l.email || "", password: l.password || "" };
     if (!emailOk(l.email || "") || !l.password) {
-      S.ui.formError = "Συμπλήρωσε email και κωδικό πρόσβασης.";
+      S.ui.formError = "Μη έγκυρο email ή κωδικός πρόσβασης.";
       render();
       return;
     }
@@ -610,7 +816,7 @@ document.addEventListener("submit", function (event) {
       date: t.date,
       time: t.time,
       meetingPoint: t.meetingPoint.trim(),
-      maxPeople: t.maxPeople,
+      startCoordinates: t.startCoordinates || parseCoordinates(t.meetingPoint),
       description: t.description.trim() || "Ομαδική εξόρμηση — έλα να γνωριστούμε!"
     });
     if (newId) replaceRoute({ name: "trip", id: newId });
@@ -625,6 +831,72 @@ document.addEventListener("submit", function (event) {
     render();
     var box = document.querySelector("[data-scroll-bottom]");
     if (box) box.scrollTop = box.scrollHeight;
+    return;
+  }
+
+  if (action === "submitReview") {
+    var commentField = form.querySelector('[data-field="reviewText"]');
+    var photoField = form.querySelector('[data-field="reviewPhoto"]');
+    var ratingField = form.querySelector('input[name="reviewRating"]:checked');
+    var comment = commentField ? commentField.value.trim() : "";
+    var photoFile = photoField && photoField.files ? photoField.files[0] : null;
+    var rating = ratingField ? Number(ratingField.value) : 0;
+    var english = S.language === "en";
+    if (rating < 1 || rating > 5) {
+      setReviewFormError(
+        form,
+        english ? "Choose a star rating from 1 to 5." : "Επίλεξε βαθμολογία από 1 έως 5 αστέρια."
+      );
+      return;
+    }
+    if (!comment && !photoFile) {
+      setReviewFormError(
+        form,
+        english ? "Add a comment or choose a photo." : "Γράψε ένα σχόλιο ή επίλεξε φωτογραφία."
+      );
+      return;
+    }
+    if (photoFile && photoFile.size > 8 * 1024 * 1024) {
+      setReviewFormError(
+        form,
+        english ? "Choose an image smaller than 8 MB." : "Επίλεξε εικόνα μικρότερη από 8 MB."
+      );
+      return;
+    }
+    if (photoFile && photoFile.type && !photoFile.type.startsWith("image/")) {
+      setReviewFormError(
+        form,
+        english ? "Choose a valid image file." : "Επίλεξε έγκυρο αρχείο εικόνας."
+      );
+      return;
+    }
+
+    var submitButton = form.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    (photoFile ? encodeReviewPhoto(photoFile) : Promise.resolve(""))
+      .then(function (photo) {
+        if (!addDestinationReview(form.dataset.destinationId, comment, photo, rating)) {
+          if (submitButton) submitButton.disabled = false;
+          setReviewFormError(
+            form,
+            english
+              ? "Could not save the review. Browser storage may be full."
+              : "Δεν ήταν δυνατή η αποθήκευση. Ίσως ο χώρος του browser να έχει γεμίσει."
+          );
+          return;
+        }
+        S.ui.reviewError = null;
+        render();
+      })
+      .catch(function () {
+        if (submitButton) submitButton.disabled = false;
+        setReviewFormError(
+          form,
+          english
+            ? "The photo could not be processed. Try another image."
+            : "Δεν ήταν δυνατή η επεξεργασία της φωτογραφίας. Δοκίμασε άλλη εικόνα."
+        );
+      });
   }
 });
 

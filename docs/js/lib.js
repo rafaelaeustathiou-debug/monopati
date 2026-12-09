@@ -244,12 +244,19 @@ function distanceKm(lat1, lon1, lat2, lon2) {
 
 function openTripsFor(destinationId, trips) {
   return trips.filter(function (t) {
-    return (
-      t.destinationId === destinationId &&
-      t.date >= todayISO() &&
-      t.participants.length < t.maxPeople
-    );
+    return t.destinationId === destinationId && t.date >= todayISO();
   });
+}
+
+function parseCoordinates(value) {
+  var match = /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/.exec(String(value || "").trim());
+  if (!match) return null;
+  var lat = Number(match[1]);
+  var lon = Number(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    return null;
+  }
+  return { lat: lat, lon: lon };
 }
 
 function matchesPreferences(destination, prefs, openGroupTrips) {
@@ -346,7 +353,7 @@ function recommend(d, prefs, weather, openTrips) {
   if (prefs.company === "Με ομάδα") {
     if (openTrips > 0) {
       score += 8;
-      reasons.push("Υπάρχει ομαδική εκδρομή με ελεύθερες θέσεις.");
+      reasons.push("Υπάρχει ομαδική εκδρομή στον προορισμό.");
     } else {
       score -= 3;
     }
